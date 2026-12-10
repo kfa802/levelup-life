@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habit Quest</title>
+<meta name="claude:search" content="A gamified daily habit tracker where each habit is a quest that earns XP. Tick off training, meals, water, reading and sleep, and a pixel-art hero levels up, gains stats and unlocks gear. Includes reminder times, a 14-day streak grid and an editor for your own habits. Similar to Habitica or an RPG character sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, playful: a game you open every morning
+   IDEA an RPG character sheet + quest log
+   PICTURE pixel hero standing on a hill, gear unlocks as levels rise
+   COLOUR warm parchment ground, ink outlines, four stat colours, gold accent
+   TYPE Pixelify Sans display + Nunito text
+   LAYOUT laptop: hero card left, quest log right; phone: title, hero, quests */
+:root{color-scheme:light dark;--bg:light-dark(#fdf1de,#15122a);--ink:light-dark(#1e1b33,#f3eefe);--card:light-dark(#fffaf2,#221d3f);--soft:light-dark(#f3e2c6,#2e2852);--line:light-dark(#1e1b33,#0a0818);--mute:light-dark(#6a6280,#b3a9d1);--str:#ff5a36;--vit:#1fae62;--int:#3d7dff;--spi:#a35cff;--gold:#ffbf2e;--sky1:light-dark(#79c7ff,#2a2066);--sky2:light-dark(#ffe1a8,#6a3c8f);--hill1:light-dark(#8fd99a,#2f5c54);--hill2:light-dark(#3daa5c,#1d4438);--earth:light-dark(#b8784a,#4a2f2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.px{font-family:"Pixelify Sans",ui-monospace,monospace;letter-spacing:-.01em;line-height:1.05}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.card{background:var(--card);border:3px solid var(--line);border-radius:14px;box-shadow:5px 5px 0 var(--line)}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--int);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px;padding-bottom:0}
+.top h1{font-size:clamp(34px,5vw,48px);margin:0}
+.top p{margin:4px 0 0;color:var(--mute)}
+.status{font-size:14px;color:var(--mute)}
+</style>
+<header class="band top">
+  <div><h1>Habit Quest</h1><p>Every habit is a quest. Finish them, earn XP, level up your hero.</p></div>
+  <div class="status" id="status">Loading your save…</div>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}}
+.hero{overflow:hidden}
+.scene{position:relative;height:clamp(240px,30vw,330px);border-bottom:3px solid var(--line)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.bob{animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-1.5px)}}
+.badge{position:absolute;left:14px;top:14px;background:var(--gold);color:#1e1b33;border:3px solid var(--line);border-radius:10px;padding:4px 12px;font-family:"Pixelify Sans",monospace;font-size:20px;box-shadow:3px 3px 0 var(--line)}
+.badge b{font-size:30px}
+.sheet{padding:18px 20px 22px}
+.who{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.who input{font-family:"Pixelify Sans",monospace;font-size:28px;font-weight:700;background:transparent;border:0;border-bottom:2px dashed transparent;padding:0;width:min(100%,11ch)}
+.who input:hover,.who input:focus{border-bottom-color:var(--mute);outline:0}
+.who span{color:var(--mute);font-weight:800}
+.xpbar{height:22px;border:3px solid var(--line);border-radius:8px;background:var(--soft);margin-top:12px;overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--gold) 0 14px,#ffd466 14px 16px);transition:width .6s}
+.xpt{font-size:14px;color:var(--mute);margin-top:4px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin-top:16px}
+.st{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:4px 8px}
+.st svg{width:22px;height:22px}
+.st .nm{font-weight:800}
+.st .lv{font-family:"Pixelify Sans",monospace;font-size:20px}
+.st .bar{grid-column:2/4;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.st .bar i{display:block;height:100%}
+</style>
+<main class="band main">
+  <section class="card hero" aria-label="Your hero">
+    <div class="scene"><svg id="scene" viewBox="0 0 200 140" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Your pixel hero"></svg><div class="badge">Lv <b id="lv">1</b></div></div>
+    <div class="sheet">
+      <div class="who"><input id="hname" value="Hero" maxlength="18" aria-label="Hero name"><span id="htitle">Novice</span></div>
+      <div class="xpbar" role="progressbar" aria-label="XP to next level" id="xpbar"><i id="xpfill"></i></div>
+      <div class="xpt"><span id="xpt"></span><span id="xptot"></span></div>
+      <div class="stats" id="stats"></div>
+    </div>
+  </section>
+
+<style>
+.quests{padding:18px 20px 20px}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.qhead h2{font-size:32px;margin:0}
+.dnav{display:flex;gap:6px}
+.dnav button,.chip{min-height:44px;min-width:44px;padding:0 12px;border:3px solid var(--line);border-radius:10px;background:var(--card);font-weight:800;box-shadow:2px 2px 0 var(--line)}
+.dnav button:active,.chip:active{transform:translate(2px,2px);box-shadow:none}
+.dnav button:disabled{opacity:.35;cursor:default}
+.upnext{margin:14px 0 6px;padding:10px 14px;border-radius:10px;background:var(--soft);font-weight:600}
+.upnext b{font-family:"Pixelify Sans",monospace;font-size:18px}
+.upnext .late{color:var(--str)}
+.demo{margin:10px 0 0;padding:10px 14px;border:2px dashed var(--mute);border-radius:10px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#qlist{list-style:none;margin:8px 0 0;padding:0}
+.q{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:2px solid var(--soft)}
+.q:last-child{border-bottom:0}
+.ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;border:3px solid var(--line)}
+.ic svg{width:20px;height:20px;fill:#fff}
+.q .t{font-weight:800;line-height:1.25}
+.q .m{font-size:14px;color:var(--mute)}
+.q.done .t{text-decoration:line-through;text-decoration-thickness:2px;opacity:.6}
+.tick{width:48px;height:48px;border:3px solid var(--line);border-radius:12px;background:var(--card);display:grid;place-items:center;box-shadow:2px 2px 0 var(--line)}
+.tick svg{width:24px;height:24px;stroke:var(--ink);stroke-width:3.5;fill:none;opacity:0}
+.tick[aria-pressed=true]{background:var(--gold)}
+.tick[aria-pressed=true] svg{opacity:1;stroke:#1e1b33}
+.ctr{display:flex;align-items:center;gap:4px}
+.ctr button{width:40px;height:44px;border:3px solid var(--line);border-radius:10px;background:var(--card);font-weight:800;font-size:20px}
+.ctr span{min-width:46px;text-align:center;font-family:"Pixelify Sans",monospace;font-size:20px;white-space:nowrap}
+.ctr.full span{color:var(--vit)}
+.sum{margin:12px 0 0;font-size:14px;color:var(--mute)}
+</style>
+  <section class="card quests" aria-label="Quest log">
+    <div class="qhead"><h2 id="qday">Today</h2>
+      <div class="dnav"><button id="prev" aria-label="Previous day">‹</button><button id="todayb">Today</button><button id="next" aria-label="Next day">›</button></div></div>
+    <div id="upnext" class="upnext"></div>
+    <div id="demo" class="demo" hidden><span>Showing example progress so you can see how it works.</span><button class="chip" id="fresh">Start my own quest</button></div>
+    <ul id="qlist"></ul>
+    <p class="sum" id="dsum"></p>
+  </section>
+</main>
+
+<style>
+.wk h2,.ed h2{font-size:30px;margin:0 0 4px}
+.wk p,.ed p{margin:0 0 14px;color:var(--mute)}
+.scroll{overflow-x:auto;padding-bottom:6px}
+.grid{display:grid;grid-template-columns:minmax(130px,1.6fr) repeat(14,minmax(22px,1fr)) 64px;gap:4px;align-items:center;min-width:560px}
+.grid .hd{font-size:13px;color:var(--mute);text-align:center;line-height:1.1}
+.grid .hd.now{color:var(--ink);font-weight:800}
+.grid .lb{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid .c{aspect-ratio:1;border-radius:5px;background:var(--soft);border:2px solid transparent}
+.grid .c.now{border-color:var(--line)}
+.grid .sk{font-family:"Pixelify Sans",monospace;font-size:17px;text-align:right;white-space:nowrap}
+</style>
+<section class="band wk">
+  <div class="card" style="padding:20px">
+    <h2>Last 14 days</h2>
+    <p>Each square is one day. Full colour means the quest was finished. The number on the right is your current streak.</p>
+    <div class="scroll"><div class="grid" id="grid"></div></div>
+  </div>
+</section>
+
+<style>
+.erow{display:grid;grid-template-columns:minmax(150px,2fr) minmax(110px,1fr) minmax(130px,1.2fr) 84px 110px 48px;gap:8px;align-items:center;padding:8px 0;border-bottom:2px solid var(--soft)}
+.erow.hdr{font-size:13px;color:var(--mute);font-weight:800;border:0;padding-bottom:0}
+.erow input,.erow select{width:100%;min-height:44px;padding:6px 10px;border:2px solid var(--mute);border-radius:8px;background:var(--card)}
+.tg{display:flex;gap:4px;align-items:center}
+.tg input{width:58px;flex:none}
+.del{width:44px;height:44px;border:2px solid var(--mute);border-radius:8px;background:transparent;font-size:20px;line-height:1}
+.del:hover{border-color:var(--str);color:var(--str)}
+.addrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media(max-width:760px){.erow.hdr{display:none}.erow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:12px 0}.erow>:first-child{grid-column:1/3}.erow .del{justify-self:end}}
+.erow label{display:none;font-size:13px;color:var(--mute);font-weight:800}
+@media(max-width:760px){.erow label{display:block}}
+.foot{color:var(--mute);font-size:14px;padding-top:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;transition:transform .3s;z-index:5;max-width:calc(100% - 32px)}
+.toast.on{transform:translate(-50%,0)}
+.toast button{background:var(--gold);color:#1e1b33;border:0;border-radius:8px;min-height:40px;padding:0 14px;font-weight:800}
+.toast.lvl{background:var(--gold);color:#1e1b33;font-family:"Pixelify Sans",monospace;font-size:22px;border:3px solid var(--line);box-shadow:4px 4px 0 var(--line)}
+</style>
+<section class="band ed">
+  <div class="card" style="padding:20px">
+    <h2>Your quests</h2>
+    <p>Rename, retime or remove habits, or add new ones. Each habit trains one stat. Counter habits (like glasses of water) give XP in steps.</p>
+    <div id="edit"></div>
+    <div class="addrow"><button class="chip" id="add">+ Add a quest</button><button class="chip" id="reset">Restore default quests</button></div>
+  </div>
+</section>
+<p class="band foot">Reminder times are shown in the quest log while this page is open. It can’t send notifications to your phone.</p>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button id="tbtn" hidden>Undo</button></div>
+
+<script>
+{
+const STATS={str:{n:'Strength',c:'#ff5a36',ic:'<path d="M1 5h3v6H1zM12 5h3v6h-3zM4 7h8v2H4z"/>'},vit:{n:'Vitality',c:'#1fae62',ic:'<path d="M8 1C8 1 3 7 3 10a5 5 0 0 0 10 0C13 7 8 1 8 1z"/>'},int:{n:'Wisdom',c:'#3d7dff',ic:'<path d="M1 3h6v10H1zM9 3h6v10H9z"/>'},spi:{n:'Calm',c:'#a35cff',ic:'<path d="M10 1a7 7 0 1 0 5 11A6 6 0 0 1 10 1z"/>'}};
+const DEF=[
+ {id:'workout',name:'Workout 30 min',stat:'str',type:'check',target:1,xp:30,time:'07:30'},
+ {id:'breakfast',name:'Eat a proper breakfast',stat:'vit',type:'check',target:1,xp:10,time:'08:30'},
+ {id:'water',name:'Glasses of water',stat:'vit',type:'count',target:8,xp:20,time:'10:00'},
+ {id:'walk',name:'Go for a walk',stat:'str',type:'check',target:1,xp:15,time:'12:30'},
+ {id:'study',name:'Focused study session',stat:'int',type:'check',target:1,xp:25,time:'14:00'},
+ {id:'veg',name:'Veggies with dinner',stat:'vit',type:'check',target:1,xp:10,time:'18:30'},
+ {id:'read',name:'Read 20 pages',stat:'int',type:'check',target:1,xp:15,time:'21:00'},
+ {id:'bed',name:'In bed by 23:30',stat:'spi',type:'check',target:1,xp:20,time:'23:00'}];
+const TITLES=[[1,'Novice'],[3,'Apprentice'],[5,'Adventurer'],[8,'Knight'],[12,'Champion'],[16,'Legend']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const t=parse(s);t.setDate(t.getDate()+n);return ymd(t)};
+const today=()=>ymd(new Date());
+const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+
+let habits=null,days={},hero={name:'Hero',demoOff:false},demo=false,viewDate=today(),store=null,col=null,lastDel=null;
+const pend={};let flushT=null,chain=Promise.resolve();
+const hab=()=>habits||DEF;
+
+function prog(h,day){const v=((day&&day.done)||{})[h.id]||0;return h.type==='count'?Math.min(v/Math.max(1,h.target),1):(v?1:0)}
+function dayXP(day){const x={str:0,vit:0,int:0,spi:0};for(const h of hab())x[h.stat]+=Math.round(h.xp*prog(h,day));return x}
+function totals(){let t=0;const st={str:0,vit:0,int:0,spi:0};for(const k in days){const x=days[k].xp||{};for(const s in st){st[s]+=x[s]||0;t+=x[s]||0}}return{t,st}}
+function level(t){let L=1,need=120,acc=t;while(acc>=need){acc-=need;L++;need=80+40*L}return{L,into:acc,need}}
+const title=L=>TITLES.filter(x=>L>=x[0]).pop()[1];
+
+function demoDays(){let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;const out={};const t=today();
+ for(let i=13;i>=0;i--){const d=addDays(t,-i);const done={};const p=.45+.4*(13-i)/13;
+  for(const h of hab()){if(i===0&&h.time>nowHM())continue;if(h.type==='count')done[h.id]=Math.min(h.target,Math.round(h.target*(p+r()*.4)));else if(r()<p)done[h.id]=1}
+  const day={date:d,done};day.xp=dayXP(day);out[d]=day}return out}
+
+/* ---------- hero sprite ---------- */
+const ROWS=["....hhhh....","...hhhhhh...","...hssssh...","...sesses...","...ssssss...","....ssss....","..tttttttt..",".stttttttts.",".stttttttts.",".sbbbbbbbbs.","..pppppppp..","..ppp..ppp..","..ppp..ppp..","..ppp..ppp..",".fff....fff.",".fff....fff."];
+function sprite(L,tunic){const C={h:'#3b2a20',s:'#f2c29b',e:'#1e1b33',t:tunic,b:'#6b4a2b',p:'#3a3f63',f:'#2a2233'};const ox=2,oy=3;let o='';
+ if(L>=16)o+=`<ellipse cx="8" cy="12" rx="9" ry="10" fill="#ffbf2e" opacity=".25"/>`;
+ if(L>=5)o+=`<rect x="${ox+1}" y="${oy+6}" width="10" height="9" fill="#c22d4a"/>`;
+ ROWS.forEach((row,y)=>{let x=0;while(x<row.length){const ch=row[x];if(ch==='.'){x++;continue}let w=1;while(row[x+w]===ch)w++;o+=`<rect x="${ox+x}" y="${oy+y}" width="${w}" height="1.02" fill="${C[ch]}"/>`;x+=w}});
+ if(L>=3)o+=`<rect x="${ox+3}" y="${oy+1}" width="6" height="1" fill="#ff5a36"/><rect x="${ox+9}" y="${oy+1.5}" width="2" height="1" fill="#ff5a36"/>`;
+ if(L>=8)o+=`<rect x="${ox+12}" y="${oy+2}" width="1" height="7" fill="#dfe6ef"/><rect x="${ox+11}" y="${oy+9}" width="3" height="1" fill="#ffbf2e"/><rect x="${ox+12}" y="${oy+10}" width="1" height="2" fill="#6b4a2b"/>`;
+ if(L>=12)o+=`<rect x="${ox+3}" y="${oy-1}" width="6" height="1" fill="#ffbf2e"/><rect x="${ox+3}" y="${oy-2}" width="1" height="1" fill="#ffbf2e"/><rect x="${ox+5.5}" y="${oy-2}" width="1" height="1" fill="#ffbf2e"/><rect x="${ox+8}" y="${oy-2}" width="1" height="1" fill="#ffbf2e"/>`;
+ return o}
+function drawScene(L,tunic){const cl=(x,y,w)=>`<g fill="#fff" opacity=".85"><rect x="${x}" y="${y}" width="${w}" height="6" rx="3"/><rect x="${x+w*.25}" y="${y-4}" width="${w*.45}" height="6" rx="3"/></g>`;
+ $('scene').innerHTML=`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient></defs>
+ <rect width="200" height="140" fill="url(#sk)"/><circle cx="160" cy="32" r="13" fill="var(--gold)"/><circle cx="160" cy="32" r="18" fill="var(--gold)" opacity=".25"/>
+ ${cl(24,30,30)}${cl(120,52,24)}${cl(70,18,20)}
+ <path d="M0 100 Q30 72 62 92 T128 86 T200 90 V140 H0z" fill="var(--hill1)"/>
+ <path d="M0 116 Q50 100 100 108 T200 110 V140 H0z" fill="var(--hill2)"/>
+ <path d="M62 121 h76 l-6 10 h-64z" fill="var(--earth)"/><rect x="62" y="119" width="76" height="3" fill="var(--hill2)"/>
+ <ellipse cx="100" cy="120" rx="20" ry="3" fill="#000" opacity=".25"/>
+ <g transform="translate(64,30) scale(4.5)"><g class="bob">${sprite(L,tunic)}</g></g>`}
+
+/* ---------- render ---------- */
+function renderHero(){const{t,st}=totals();const lv=level(t);$('lv').textContent=lv.L;$('htitle').textContent=title(lv.L);
+ if(document.activeElement!==$('hname'))$('hname').value=hero.name||'Hero';
+ $('xpfill').style.width=(100*lv.into/lv.need)+'%';$('xpbar').setAttribute('aria-valuenow',Math.round(100*lv.into/lv.need));
+ $('xpt').textContent=`${lv.into} / ${lv.need} XP to level ${lv.L+1}`;$('xptot').textContent=`${t} XP total`;
+ const top=Object.keys(st).sort((a,b)=>st[b]-st[a])[0];drawScene(lv.L,t?STATS[top].c:'#5b8def');
+ $('stats').innerHTML=Object.keys(STATS).map(k=>{const v=st[k],l=1+Math.floor(v/60),p=100*(v%60)/60;return`<div class="st"><svg viewBox="0 0 16 16" fill="${STATS[k].c}">${STATS[k].ic}</svg><span class="nm">${STATS[k].n}</span><span class="lv px">${l}</span><div class="bar"><i style="width:${p}%;background:${STATS[k].c}"></i></div></div>`}).join('')}
+
+function renderQuests(){const t=today(),day=days[viewDate]||{done:{}};const d=parse(viewDate);
+ $('qday').textContent=viewDate===t?'Today':viewDate===addDays(t,-1)?'Yesterday':d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
+ $('next').disabled=viewDate>=t;$('todayb').disabled=viewDate===t;$('demo').hidden=!demo;
+ const list=[...hab()].sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+ $('qlist').innerHTML=list.map(h=>{const v=day.done[h.id]||0,p=prog(h,day),S=STATS[h.stat];const ctrl=h.type==='count'
+  ?`<div class="ctr ${p>=1?'full':''}"><button data-a="dec" data-id="${esc(h.id)}" aria-label="One less">−</button><span>${v}/${h.target}</span><button data-a="inc" data-id="${esc(h.id)}" aria-label="One more">+</button></div>`
+  :`<button class="tick" data-a="tog" data-id="${esc(h.id)}" aria-pressed="${!!v}" aria-label="Done: ${esc(h.name)}"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></button>`;
+  return`<li class="q ${p>=1?'done':''}"><div class="ic" style="background:${S.c}"><svg viewBox="0 0 16 16">${S.ic}</svg></div><div><div class="t">${esc(h.name)}</div><div class="m">${h.time?esc(h.time)+' · ':''}+${h.xp} XP ${S.n}</div></div>${ctrl}</li>`}).join('');
+ const x=dayXP(day),sum=Object.values(x).reduce((a,b)=>a+b,0),n=hab().filter(h=>prog(h,day)>=1).length;
+ $('dsum').textContent=`${sum} XP earned · ${n} of ${hab().length} quests complete`;renderUp()}
+
+function renderUp(){const el=$('upnext');if(viewDate!==today()){el.textContent='Logging a past day. XP still counts.';return}
+ const day=days[viewDate]||{done:{}},now=nowHM();const open=hab().filter(h=>prog(h,day)<1&&h.time).sort((a,b)=>a.time.localeCompare(b.time));
+ if(!hab().some(h=>prog(h,day)<1)){el.innerHTML='<b>All quests complete.</b> Rest up, hero.';return}
+ const late=open.filter(h=>h.time<now),next=open.find(h=>h.time>=now);
+ el.innerHTML=(next?`Up next at <b>${esc(next.time)}</b> · ${esc(next.name)}`:'Nothing else scheduled today.')+(late.length?`<br><span class="late">${late.length} waiting: ${late.slice(0,3).map(h=>esc(h.name)).join(', ')}${late.length>3?'…':''}</span>`:'')}
+
+function streak(h){let d=today(),n=0;if(prog(h,days[d])<1)d=addDays(d,-1);while(prog(h,days[d])>=1){n++;d=addDays(d,-1)}return n}
+function renderGrid(){const t=today(),ds=[];for(let i=13;i>=0;i--)ds.push(addDays(t,-i));
+ let o='<div></div>'+ds.map(d=>{const x=parse(d);return`<div class="hd ${d===t?'now':''}">${'SMTWTFS'[x.getDay()]}<br>${x.getDate()}</div>`}).join('')+'<div class="hd" style="text-align:right">Streak</div>';
+ for(const h of hab()){const c=STATS[h.stat].c;o+=`<div class="lb" title="${esc(h.name)}">${esc(h.name)}</div>`+ds.map(d=>{const p=prog(h,days[d]);return`<div class="c ${d===t?'now':''}" style="${p?`background:color-mix(in srgb,${c} ${Math.round(30+70*p)}%,transparent)`:''}" title="${d}"></div>`}).join('')+`<div class="sk">${streak(h)}d</div>`}
+ $('grid').innerHTML=o}
+
+function renderEdit(){$('edit').innerHTML=`<div class="erow hdr"><span>Quest</span><span>Stat</span><span>Type</span><span>XP</span><span>Reminder</span><span></span></div>`+hab().map((h,i)=>`<div class="erow" data-i="${i}">
+ <div><label for="n${i}">Quest</label><input id="n${i}" data-f="name" value="${esc(h.name)}" maxlength="40"></div>
+ <div><label for="s${i}">Stat</label><select id="s${i}" data-f="stat">${Object.keys(STATS).map(k=>`<option value="${k}" ${k===h.stat?'selected':''}>${STATS[k].n}</option>`).join('')}</select></div>
+ <div><label for="y${i}">Type</label><div class="tg"><select id="y${i}" data-f="type"><option value="check" ${h.type==='check'?'selected':''}>Tick</option><option value="count" ${h.type==='count'?'selected':''}>Count to</option></select>${h.type==='count'?`<input type="number" min="1" max="99" data-f="target" value="${h.target}" aria-label="Target count">`:''}</div></div>
+ <div><label for="x${i}">XP</label><input id="x${i}" type="number" min="5" max="100" step="5" data-f="xp" value="${h.xp}"></div>
+ <div><label for="r${i}">Reminder</label><input id="r${i}" type="time" data-f="time" value="${esc(h.time||'')}"></div>
+ <button class="del" data-del="${i}" aria-label="Remove ${esc(h.name)}">×</button></div>`).join('')}
+
+function render(){renderHero();renderQuests();renderGrid();if(!$('edit').contains(document.activeElement))renderEdit()}
+
+/* ---------- saving ---------- */
+function status(s){$('status').textContent=s}
+function saveLocal(){try{localStorage.setItem('habit-quest',JSON.stringify({habits,days:demo?{}:days,hero}));status('Saved in this browser only')}catch(e){status('Could not save in this browser')}}
+function save(k,v){pend[k]=v;if(store==='local'){delete pend[k];saveLocal()}else if(store==='db'){clearTimeout(flushT);flushT=setTimeout(flush,300)}}
+function flush(){for(const k of Object.keys(pend)){const v=JSON.parse(JSON.stringify({...pend[k],key:k}));delete pend[k];
+ chain=chain.then(()=>col.doc(k).set(v)).then(()=>status('Saved to your Claude account'),()=>status('Could not save. Check your connection.'))}}
+function useLocal(){if(store)return;store='local';try{const s=JSON.parse(localStorage.getItem('habit-quest')||'null');if(s){habits=s.habits||null;days=s.days||{};hero=s.hero||hero}}catch(e){}
+ demo=!Object.keys(days).length&&!hero.demoOff;if(demo)days=demoDays();for(const k in pend)delete pend[k];status('Saved in this browser only');render()}
+function apply(snap){if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
+ const nd={};let nh=null,hr=null;for(const d of snap.docs){const v=d.data();const k=v.key||d.id;if(k==='habits')nh=v.list;else if(k==='hero')hr=v;else if(k.startsWith('day-')&&v.date)nd[v.date]=v}
+ if(!pend.habits)habits=nh;if(hr&&!pend.hero)hero={...hero,...hr};
+ const hasReal=Object.keys(nd).length>0;for(const k in pend)if(k.startsWith('day-')&&days[k.slice(4)])nd[k.slice(4)]=days[k.slice(4)];
+ demo=!hasReal&&!hero.demoOff&&!Object.keys(pend).length;days=demo?demoDays():nd;render()}
+async function boot(){render();const c=window.claude;if(!c||!c.use){useLocal();return}
+ const tm=setTimeout(useLocal,10000);
+ try{const db=await c.use('db');const u=db&&await c.use('user');const id=u&&await u.id();if(!db||!id||store){clearTimeout(tm);useLocal();return}
+  col=db.collection('data/users/'+id);
+  col.onSnapshot(s=>{clearTimeout(tm);if(store==='local')return;if(!store){store='db';status('Saved to your Claude account');if(Object.keys(pend).length)flush()}apply(s)},()=>{clearTimeout(tm);useLocal()})}
+ catch(e){clearTimeout(tm);useLocal()}}
+
+/* ---------- actions ---------- */
+let tT=null;function toast(msg,undo,lvl){$('tmsg').textContent=msg;$('tbtn').hidden=!undo;$('toast').className='toast on'+(lvl?' lvl':'');clearTimeout(tT);tT=setTimeout(()=>$('toast').className='toast'+(lvl?' lvl':''),lvl?3200:5000)}
+function startReal(){if(!demo)return;demo=false;days={};hero={...hero,demoOff:true};save('hero',hero)}
+function setVal(id,fn){startReal();const before=level(totals().t).L;const h=hab().find(x=>x.id===id);if(!h)return;
+ const day=days[viewDate]?{...days[viewDate],done:{...days[viewDate].done}}:{date:viewDate,done:{}};
+ const v=fn(day.done[id]||0,h);if(v)day.done[id]=v;else delete day.done[id];day.xp=dayXP(day);days[viewDate]=day;save('day-'+viewDate,day);render();
+ const after=level(totals().t).L;if(after>before)toast(`Level up! Level ${after} · ${title(after)}`,false,true)}
+$('qlist').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
+ setVal(b.dataset.id,(v,h)=>a==='tog'?(v?0:1):a==='inc'?Math.min(v+1,h.target*2):Math.max(v-1,0))});
+$('prev').onclick=()=>{viewDate=addDays(viewDate,-1);renderQuests()};
+$('next').onclick=()=>{if(viewDate<today()){viewDate=addDays(viewDate,1);renderQuests()}};
+$('todayb').onclick=()=>{viewDate=today();renderQuests()};
+$('fresh').onclick=()=>{startReal();render();toast('Fresh start. Your hero is level 1.')};
+$('hname').addEventListener('change',e=>{hero={...hero,name:e.target.value.trim()||'Hero'};save('hero',hero)});
+function setHabits(list){habits=list;save('habits',{list});for(const k in days){if(!demo){days[k]={...days[k]}}}render()}
+$('edit').addEventListener('change',e=>{const f=e.target.dataset.f,row=e.target.closest('.erow');if(!f||!row)return;const i=+row.dataset.i;
+ const list=hab().map(h=>({...h}));let v=e.target.value;
+ if(f==='xp')v=Math.max(5,Math.min(100,+v||10));if(f==='target')v=Math.max(1,Math.min(99,+v||1));if(f==='name')v=v.trim()||'Quest';
+ list[i][f]=v;if(f==='type'&&v==='count'&&list[i].target<2)list[i].target=8;setHabits(list);if(f==='type')renderEdit()});
+$('edit').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const i=+b.dataset.del;const list=hab().map(h=>({...h}));
+ lastDel={h:list[i],i};list.splice(i,1);setHabits(list);renderEdit();toast(`Removed “${lastDel.h.name}”.`,true)});
+$('tbtn').onclick=()=>{if(!lastDel)return;const list=hab().map(h=>({...h}));list.splice(lastDel.i,0,lastDel.h);lastDel=null;setHabits(list);renderEdit();$('toast').className='toast'};
+$('add').onclick=()=>{const list=hab().map(h=>({...h}));list.push({id:'q'+Date.now().toString(36),name:'New quest',stat:'spi',type:'check',target:1,xp:10,time:''});setHabits(list);renderEdit();
+ const ins=$('edit').querySelectorAll('input[data-f=name]');const last=ins[ins.length-1];if(last){last.focus();last.select()}};
+$('reset').onclick=()=>{lastDel=null;setHabits(DEF.map(h=>({...h})));renderEdit();toast('Default quests restored.')};
+setInterval(()=>{if(viewDate===today())renderUp()},60000);
+boot();
+}
+</script>
+</body>
+</html>
