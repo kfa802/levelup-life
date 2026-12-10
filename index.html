@@ -119,7 +119,7 @@
       <svg class="phic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
       <div class="phtop"><button class="back" data-back aria-label="Back">‹</button><button class="pillbtn light" id="addEvent">+ Add</button></div>
       <h1 class="pagetitle">Plan</h1>
-      <p id="planSub">Things on a specific day. They show up as special quests that day and give XP.</p>
+      <p id="planSub">Things happening on a specific day. They show up under Reminders on that day.</p>
     </header>
     <div class="seg three calseg">
       <label><input type="radio" name="calView" value="cal" checked><span>Calendar</span></label>
@@ -353,18 +353,16 @@
   <form class="sheet" id="eform" role="dialog" aria-modal="true" aria-labelledby="eTitle">
     <div class="grab"></div>
     <button type="button" class="sheetx" data-close aria-label="Close">✕</button>
-    <h2 id="eTitle">New calendar quest</h2>
-    <p class="muted small">Shows up as a special quest on that day.</p>
+    <h2 id="eTitle">New calendar event</h2>
+    <p class="muted small">Shows up under Reminders on that day.</p>
     <label class="lbl" for="eName">What</label>
     <input id="eName" maxlength="60" placeholder="e.g. Exam, dentist, birthday dinner" required>
     <div class="two">
       <div><label class="lbl" for="eDate">Date</label><input id="eDate" type="date" required></div>
       <div><label class="lbl" for="eTime">Time <span class="muted">(optional)</span></label><input id="eTime" type="time"></div>
     </div>
-    <span class="lbl">Category</span>
-    <div class="chips" id="eCat"></div>
-    <span class="lbl">XP when done</span>
-    <div class="chips" id="eXp"></div>
+    <div hidden><div class="chips" id="eCat"></div></div>
+    <div class="chips" id="eXp" hidden></div>
     <label class="srow plain" for="eRem"><span>Notify me at the time</span><input type="checkbox" id="eRem" class="switch" checked></label>
     <label class="lbl" for="eNote">Note <span class="muted">(optional)</span></label>
     <input id="eNote" maxlength="120" placeholder="e.g. Room 4.112">

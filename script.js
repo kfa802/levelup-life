@@ -129,14 +129,15 @@ function xpOf(h, day) {
   if (h.type === 'time') return Math.round(h.xp * Math.min(v / Math.max(1, h.target), 3));   // longer = more XP, capped at 3x
   return Math.round(h.xp * prog(h, day));
 }
+const logsOn = d => specialsOn(d).filter(e => e.src === 'log');
 const specialsOn = d => d ? evs().filter(e => e.date === d).sort((a, b) => (a.time || '99').localeCompare(b.time || '99')) : [];
 const spDone = (e, day) => !!((day && day.sp) || {})[e.id];
 // the daily ring counts both your normal quests and that day's calendar quests
-function dayFrac(day) { const l = hab(), sp = specialsOn(day && day.date), n = l.length + sp.length; return n ? (l.reduce((a, h) => a + prog(h, day), 0) + sp.filter(e => spDone(e, day)).length) / n : 0; }
-function isPerfect(day) { return hab().length > 0 && hab().every(h => prog(h, day) >= 1) && specialsOn(day && day.date).every(e => spDone(e, day)); }
+function dayFrac(day) { const l = hab(), sp = logsOn(day && day.date), n = l.length + sp.length; return n ? (l.reduce((a, h) => a + prog(h, day), 0) + sp.filter(e => spDone(e, day)).length) / n : 0; }
+function isPerfect(day) { return hab().length > 0 && hab().every(h => prog(h, day) >= 1) && logsOn(day && day.date).every(e => spDone(e, day)); }
 function finalize(day) {
   const x = zero(); for (const h of hab()) if (x[h.stat] !== undefined) x[h.stat] += xpOf(h, day);
-  for (const e of specialsOn(day.date)) if (spDone(e, day) && x[e.cat] !== undefined) x[e.cat] += e.xp;
+  for (const e of logsOn(day.date)) if (spDone(e, day) && x[e.cat] !== undefined) x[e.cat] += e.xp;
   day.xp = x; day.bonus = isPerfect(day) ? PERFECT_BONUS : 0; return day;
 }
 const dayTotal = day => day ? Object.values(day.xp || {}).reduce((a, b) => a + b, 0) + (day.bonus || 0) : 0;
@@ -267,7 +268,7 @@ function renderToday() {
   $('helloWord').textContent = greet() + ','; $('helloName').textContent = hero.name || 'Hero';
   $('date').textContent = fmtDay(t, { weekday: 'long', day: 'numeric', month: 'short' });
   { // a short status line under your name
-    const td = getDay(t), left = hab().filter(h => prog(h, td) < 1).length + specialsOn(t).filter(e => !spDone(e, td)).length, sk0 = curStreak();
+    const td = getDay(t), left = hab().filter(h => prog(h, td) < 1).length + logsOn(t).filter(e => !spDone(e, td)).length, sk0 = curStreak();
     $('nudge').innerHTML = !left ? '<b>Perfect day!</b> Chest opened.'
       : sk0 && !active(t) ? `Keep your <b>${sk0}-day streak</b> alive today`
       : `<b>${left} quest${left === 1 ? '' : 's'}</b> left today`;
@@ -282,20 +283,20 @@ function renderToday() {
   $('dayRing').style.strokeDasharray = pct + ' 100'; $('dayPct').textContent = pct + '% today';
   $('lvtag').textContent = 'Level ' + lv.L; $('hname2').textContent = hero.name || 'Hero'; $('htitle').textContent = `${tierOf(lv.L)[1]} · ${title(lv.L)}`;
   $('xpfill').style.width = (100 * lv.into / lv.need) + '%'; $('xptxt').textContent = `${lv.into} / ${lv.need} XP to level ${lv.L + 1}`;
-  const list = hab(), left = list.filter(h => prog(h, day) < 1).length + specialsOn(viewDate).filter(e => !spDone(e, day)).length, open = list.length && !left;
+  const list = hab(), left = list.filter(h => prog(h, day) < 1).length + logsOn(viewDate).filter(e => !spDone(e, day)).length, open = list.length && !left;
   $('herocard').classList.toggle('open', !!open);
   $('chestSub').textContent = open ? `Chest opened! +${PERFECT_BONUS} XP` : `${left} left to open the chest`;
 
   $('qday').textContent = viewDate === t ? 'Daily quests' : viewDate === addDays(t, -1) ? 'Yesterday’s quests' : fmtDay(viewDate, { weekday: 'short', day: 'numeric', month: 'short' });
   $('next').disabled = viewDate >= t; $('backToday').hidden = viewDate === t; $('demo').hidden = !demo;
-  { const all = hab().length + specialsOn(viewDate).length, dn = all - left, xpD = dayTotal(days[viewDate]);
+  { const all = hab().length + logsOn(viewDate).length, dn = all - left, xpD = dayTotal(days[viewDate]);
     $('qsub').textContent = !all ? 'Add your first quest' : dn === all ? `All ${all} done · +${xpD} XP` : `${dn} of ${all} done · +${xpD} XP${viewDate === t ? ' today' : ''}`;
     $('qbfill').style.width = (all ? 100 * dn / all : 0) + '%'; }
 
   let html = '';
   const sp = specialsOn(viewDate);
   for (const k of CATS) {
-    const g = list.filter(h => h.stat === k).sort((a, b) => (a.time || '99').localeCompare(b.time || '99')), extra = sp.filter(e => (e.cat || 'int') === k);
+    const g = list.filter(h => h.stat === k).sort((a, b) => (a.time || '99').localeCompare(b.time || '99')), extra = sp.filter(e => (e.cat || 'int') === k && e.src === 'log');
     const S = STATS[k], n = g.filter(h => prog(h, day) >= 1).length + extra.filter(e => spDone(e, day)).length, all = g.length + extra.length;
     html += `<section class="catpanel" style="--c:${S.c}"><div class="cathead"><span class="cdot"><svg viewBox="0 0 16 16">${S.ic}</svg></span><b>${S.n}</b><span class="clv">Lv ${catLv(st[k])}</span><span class="ccount">${all ? `${n}/${all}` : ''}</span></div>
       <div class="tiles">${g.map(h => tile(h, day)).join('')}${extra.map(e => specialTile(e, day)).join('')}<button class="tile addtile" data-logcat="${k}" aria-label="Log something in ${S.n}"><span class="plus">+</span><span>Log ${all ? 'more' : 'something'}</span></button></div></section>`;
@@ -321,15 +322,20 @@ function renderToday() {
   }).join('') || '<p class="empty muted">No goals yet. <button class="linkbtn" data-go="goals">Add one ›</button></p>';
 }
 
+// today's plan: reminders (purple, no XP) and calendar items (gold, give XP) in one slim timeline card
 function renderSched() {
-  const t = today(), list = remsOn(t), day = getDay(t), now = nowHM();
-  if (!list.length) { $('sched').innerHTML = `<div class="none"><span>No reminders today.</span><button class="linkbtn" data-plan="rem">+ Add</button></div>`; return; }
-  $('sched').innerHTML = `<div class="shead"><b>Reminders</b><button class="linkbtn" data-plan="rem">Edit ›</button></div>` + list.map(e => {
-    const done = !!(day.ev || {})[e.id], due = !done && e.time && e.time <= now;
-    return `<div class="ev ${done ? 'done' : ''} ${due ? 'due' : ''}"><span class="et">${e.time ? esc(e.time) : 'Today'}</span>
-      <div><div class="en">${esc(e.name)}</div>${e.note || REP[e.rep] ? `<div class="ex">${[REP[e.rep], e.note].filter(Boolean).map(esc).join(' · ')}</div>` : ''}</div>
-      <button class="evtick" data-evt="${esc(e.id)}" aria-pressed="${done}" aria-label="${done ? 'Undo' : 'Mark done'}: ${esc(e.name)}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>`;
-  }).join('');
+  const t = today(), day = getDay(t), now = nowHM();
+  const rows = [
+    ...remsOn(t).map(e => ({ time: e.time || '', name: e.name, done: !!(day.ev || {})[e.id], attr: `data-evt="${esc(e.id)}"`, kind: 'rem' })),
+    ...specialsOn(t).filter(e => e.src !== 'log').map(e => ({ time: e.time || '', name: e.name, done: spDone(e, day), attr: `data-sp="${esc(e.id)}" data-sptile="${esc(e.id)}"`, kind: 'plan' }))
+  ].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+  const head = `<div class="ph"><span class="phbell"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><b>Reminders</b>${rows.length ? `<span class="muted">· ${rows.filter(r => r.done).length}/${rows.length}</span>` : ''}<button class="linkbtn" data-plan="${rows.some(r => r.kind === 'plan') ? 'cal' : 'rem'}">Edit ›</button></div>`;
+  $('sched').innerHTML = head + (rows.map(r => {
+    const due = !r.done && r.time && r.time <= now;
+    return `<div class="prow ${r.kind} ${r.done ? 'done' : ''} ${due ? 'due' : ''}"><span class="pt">${r.time ? esc(r.time) : 'Today'}</span><span class="pd"></span>
+      <span class="pn">${esc(r.name)}${r.xp ? `<em>+${r.xp}</em>` : ''}</span>
+      <button class="pck" ${r.attr} aria-pressed="${r.done}" aria-label="${r.done ? 'Undo' : 'Done'}: ${esc(r.name)}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>`;
+  }).join('') || `<p class="pempty">Nothing planned today. <button class="linkbtn" data-plan="rem">Add a reminder</button></p>`);
 }
 
 function specialTile(e, day) {
@@ -383,12 +389,12 @@ function renderCal() {
   $('month').innerHTML = o;
   $('selName').textContent = calSel === t ? 'Today' : fmtDay(calSel);
   const list = specialsOn(calSel);
-  $('selList').innerHTML = list.map(e => { const S = STATS[e.cat] || STATS.int; return `<button class="evcard" data-eedit="${esc(e.id)}" style="--c:${S.c}"><span class="et">${e.time ? esc(e.time) : 'All day'}</span><div><div class="en">${esc(e.name)}</div><div class="ex">${S.n} · +${e.xp} XP${e.note ? ' · ' + esc(e.note) : ''}</div></div><span class="chev">›</span></button>`; }).join('')
+  $('selList').innerHTML = list.map(e => { const S = STATS[e.cat] || STATS.int; return `<button class="evcard" data-eedit="${esc(e.id)}" style="--c:${S.c}"><span class="et">${e.time ? esc(e.time) : 'All day'}</span><div><div class="en">${esc(e.name)}</div>${e.note ? `<div class="ex">${esc(e.note)}</div>` : ''}</div><span class="chev">›</span></button>`; }).join('')
     || `<p class="muted">Nothing planned. Tap “+ Add” to put something on this day.</p>`;
   $('remList').innerHTML = rms().map(r => `<button class="remrow" data-redit="${esc(r.id)}"><span class="et">${esc(r.time || '')}</span><div><div class="en">${esc(r.name)}</div><div class="ex">${r.rep === 'none' ? fmtDay(r.date, { weekday: 'short', day: 'numeric', month: 'short' }) : r.rep === 'weekly' ? 'Every ' + fmtDay(r.date, { weekday: 'long' }) : REP[r.rep]}${r.note ? ' · ' + esc(r.note) : ''}${r.remind === false ? ' · no notification' : ''}</div></div><span class="chev">›</span></button>`).join('')
     || '<p class="muted">No reminders yet.</p>';
   const v = radio('calView'); $('calPane').hidden = v !== 'cal'; $('remPane').hidden = v !== 'rem'; $('todoPane').hidden = v !== 'todo'; $('notifCard').hidden = v === 'todo';
-  $('planSub').textContent = v === 'rem' ? 'Repeating things to remember, like a pill or watering plants. Tick them off on Today.' : v === 'todo' ? 'Lists of things you need to get done. Make one for anything.' : 'Things on a specific day. They show up as special quests that day and give XP.';
+  $('planSub').textContent = v === 'rem' ? 'Repeating things to remember, like a pill or watering plants. Tick them off on Today.' : v === 'todo' ? 'Lists of things you need to get done. Make one for anything.' : 'Things happening on a specific day. They show up under Reminders on that day.';
   $('addEvent').textContent = v === 'todo' ? (openList ? '+ Item' : '+ List') : '+ Add';
   renderTodo();
   renderNotif();
@@ -669,7 +675,7 @@ $('sched').addEventListener('click', e => {
 });
 
 /* ---------- calendar quests: tap to complete ---------- */
-$('sections').addEventListener('click', e => {
+function spClick(e) {
   const b = e.target.closest('[data-sp]'); if (!b) return;
   startReal(); const d = viewDate, id = b.dataset.sp, ev = evs().find(x => x.id === id); if (!ev) return;
   const before = { L: level(totals().t).L, perfect: isPerfect(getDay(d)), badges: unlocked(summary()), xp: dayTotal(days[d]) };
@@ -677,9 +683,12 @@ $('sections').addEventListener('click', e => {
   days[d] = finalize(day); save('day-' + d, days[d]);
   const gained = dayTotal(days[d]) - before.xp, won = claimGoals(); render();
   const el = document.querySelector(`[data-sptile="${CSS.escape(id)}"]`);
-  if (gained > 0) { if (el) { el.classList.add('pop'); floatXP(el, `+${gained} XP`); } hop(); buzz(12); SFX.chest(); } else { SFX.undo(); buzz(8); }
+  if (gained > 0) { if (el) { el.classList.add('pop'); floatXP(el, `+${gained} XP`); } hop(); buzz(12); SFX.chest(); }
+  else if (day.sp[id]) { SFX.soft(); buzz(10); } else { SFX.undo(); buzz(8); }
   afterGain(before, d, won);
-});
+}
+$('sections').addEventListener('click', spClick);
+$('sched').addEventListener('click', e => { if (e.target.closest('[data-sp]')) spClick(e); });
 
 /* ---------- mood + note (no XP) ---------- */
 /* ---------- journal page: write today, edit any day ---------- */
@@ -718,7 +727,7 @@ $('eCat').innerHTML = CATS.map(k => `<label><input type="radio" name="eCat" valu
 $('eXp').innerHTML = SP_XP.map(x => `<label><input type="radio" name="eXp" value="${x}"><span>+${x}</span></label>`).join('');
 function openEvent(id) {
   eId = id; const ev = id ? evs().find(x => x.id === id) : { name: '', date: calSel, time: '', cat: 'int', xp: 30, remind: true, note: '' };
-  $('eTitle').textContent = id ? 'Edit calendar quest' : 'New calendar quest';
+  $('eTitle').textContent = id ? 'Edit calendar event' : 'New calendar event';
   $('eName').value = ev.name; $('eDate').value = ev.date; $('eTime').value = ev.time || ''; setRadio('eCat', ev.cat || 'int'); setRadio('eXp', SP_XP.includes(ev.xp) ? ev.xp : 30);
   $('eRem').checked = ev.remind !== false; $('eNote').value = ev.note || '';
   $('eDel').hidden = !id; $('esheet').hidden = false; setTimeout(() => $('eName').focus(), 50);
@@ -737,7 +746,7 @@ $('eform').addEventListener('submit', e => {
   calSel = q.date; calMonth = q.date.slice(0, 7); setEvents(list); closeEvent(); SFX.tick();
   toast(q.date === today() ? 'Added to today’s quests!' : `Added to ${fmtDay(q.date, { weekday: 'long', day: 'numeric', month: 'short' })}.`);
 });
-$('eDel').onclick = () => { const list = evs().filter(x => x.id !== eId); setEvents(list); closeEvent(); toast('Calendar quest deleted.'); };
+$('eDel').onclick = () => { const list = evs().filter(x => x.id !== eId); setEvents(list); closeEvent(); toast('Event deleted.'); };
 
 /* ---------- to-do lists ---------- */
 let openList = null;
@@ -839,7 +848,7 @@ function checkReminders() {
   const t = today(), now = nowHM(), day = getDay(t);
   const due = [];
   for (const e of remsOn(t)) if (e.remind !== false && e.time && e.time <= now && !(day.ev || {})[e.id]) due.push({ k: 'r' + e.id + t, time: e.time, title: e.name, body: e.note || `It’s ${e.time}` });
-  for (const e of specialsOn(t)) if (e.remind !== false && e.time && e.time <= now && !spDone(e, day)) due.push({ k: 'e' + e.id + t, time: e.time, title: e.name, body: `Calendar quest · +${e.xp} XP` });
+  for (const e of specialsOn(t)) if (e.remind !== false && e.time && e.time <= now && !spDone(e, day)) due.push({ k: 'e' + e.id + t, time: e.time, title: e.name, body: e.note || `It’s ${e.time}` });
   if (hero.qrem) for (const h of hab()) if (h.time && h.time <= now && prog(h, day) < 1) due.push({ k: 'q' + h.id + t, time: h.time, title: `Quest: ${h.name}`, body: `+${h.xp} XP waiting` });
   for (const d of due) {
     if (fired.has(d.k)) continue; fired.add(d.k);

@@ -4,7 +4,7 @@ A gamified daily life app. Habits are quests that earn XP, your profile picture 
 
 ## Pages
 - **Today:** your picture in the daily ring, quests split into Training, Food, School & work, Creativity and Rest, a mood check-in, "form" bars that drop if you skip days, and your goals
-- **Plan:** three tabs. **Calendar:** a Calendar of one-day "calendar quests" (they show up as special quests that day and give XP). **Reminders:** for repeating things like a pill (tick off, no XP, notifications while the app is open). **To-do:** your own lists (groceries, uni…) to tick off, no XP
+- **Plan:** three tabs. **Calendar:** a Calendar of one-day "calendar quests" (they show up under Reminders, no XP). **Reminders:** for repeating things like a pill (tick off, no XP, notifications while the app is open). **To-do:** your own lists (groceries, uni…) to tick off, no XP
 - **Goals:** bigger targets, linked to a quest or counted by you, with XP rewards
 - **Journal:** mood and notes per day, separate from XP
 - **You:** category levels, XP this week, badges, quest editor and settings
