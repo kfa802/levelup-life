@@ -388,9 +388,9 @@ function renderCal() {
     o += `<button data-day="${d}" style="${fr && d !== calSel ? `background:color-mix(in srgb, var(--acc) ${Math.round(10 + 40 * fr)}%, transparent)` : ''}" class="${d.slice(0, 7) !== calMonth ? 'out' : ''} ${d === t ? 'today' : ''} ${d === calSel ? 'sel' : ''}" aria-label="${fmtDay(d)}${n ? `, ${n} item${n > 1 ? 's' : ''}` : ''}">${parse(d).getDate()}<span class="dots">${'<i></i>'.repeat(Math.min(n, 3))}</span></button>`;
   }
   $('month').innerHTML = o;
-  $('remList').innerHTML = rms().map(r => `<button class="remrow" data-redit="${esc(r.id)}"><span class="et">${esc(r.time || '')}</span><div><div class="en">${esc(r.name)}</div><div class="ex">${r.rep === 'none' ? fmtDay(r.date, { weekday: 'short', day: 'numeric', month: 'short' }) : r.rep === 'weekly' ? 'Every ' + fmtDay(r.date, { weekday: 'long' }) : REP[r.rep]}${r.note ? ' · ' + esc(r.note) : ''}${r.remind === false ? ' · no notification' : ''}</div></div><span class="chev">›</span></button>`).join('')
+  $('remList').innerHTML = rms().map(r => `<button class="remrow" data-redit="${esc(r.id)}"><span class="et">${esc(r.time || '')}</span><div><div class="en">${esc(r.name)}</div><div class="ex">${r.rep === 'none' ? fmtDay(r.date, { weekday: 'short', day: 'numeric', month: 'short' }) : r.rep === 'weekly' ? 'Every ' + fmtDay(r.date, { weekday: 'long' }) : REP[r.rep]}${r.note ? ' · ' + esc(r.note) : ''}${r.remind === false ? ' · silent' : ' · notifies you'}</div></div><span class="chev">›</span></button>`).join('')
     || '<p class="muted">No reminders yet.</p>';
-  const v = radio('calView'); $('calPane').hidden = v !== 'cal'; $('remPane').hidden = v !== 'rem'; $('todoPane').hidden = v !== 'todo'; $('notifCard').hidden = v === 'todo';
+  const v = radio('calView'); $('calPane').hidden = v !== 'cal'; $('remPane').hidden = v !== 'rem'; $('todoPane').hidden = v !== 'todo'; 
   $('planSub').textContent = v === 'rem' ? 'Repeating things to remember, like a pill or watering plants. Tick them off on Today.' : v === 'todo' ? 'Lists of things you need to get done. Make one for anything.' : 'Things happening on a specific day. They show up under Reminders on that day.';
   renderTodo();
   renderNotif();
@@ -771,6 +771,7 @@ $('eform').addEventListener('submit', e => {
   const list = evs().map(x => ({ ...x }));
   if (eId) { const i = list.findIndex(x => x.id === eId); list[i] = { ...list[i], ...q }; } else list.push({ id: 'e' + Date.now().toString(36), ...q });
   calSel = q.date; calMonth = q.date.slice(0, 7); setEvents(list); closeEvent(); SFX.tick(); openDay(q.date);
+  if (q.remind && q.time) askNotify();
   toast(q.date === today() ? 'Added to today’s reminders.' : `Added to ${fmtDay(q.date, { weekday: 'long', day: 'numeric', month: 'short' })}.`);
 });
 $('eDel').onclick = () => { const d = (evs().find(x => x.id === eId) || {}).date; const list = evs().filter(x => x.id !== eId); setEvents(list); closeEvent(); toast('Event deleted.'); if (d) openDay(d); };
@@ -783,9 +784,8 @@ function renderTodo() {
   const pane = $('todoPane'), L = tds();
   if (openList && !L.find(l => l.id === openList)) openList = null;
   if (!openList) {
-    pane.innerHTML = `<div class="tlists">${L.map(l => { const n = l.items.length, d = l.items.filter(i => i.done).length;
-      return `<button class="tlist" data-tl="${esc(l.id)}" style="--c:${l.color || '#5b8cff'}"><span class="ti"><svg viewBox="0 0 24 24">${LIST_IC}</svg></span><div><b>${esc(l.name)}</b><small>${n ? (d === n ? 'All done!' : `${n - d} left · ${d} of ${n} done`) : 'Empty list'}</small><div class="mbar"><i style="width:${n ? 100 * d / n : 0}%;background:var(--c)"></i></div></div><span class="chev">›</span></button>`; }).join('')}</div>
-      <button class="softbtn" data-newlist>+ New list</button>`;
+    pane.innerHTML = `<button class="newbtn top" data-newlist style="--nc:#2fbf8a"><span class="np">+</span>New list</button><div class="tlists">${L.map(l => { const n = l.items.length, d = l.items.filter(i => i.done).length;
+      return `<button class="tlist" data-tl="${esc(l.id)}" style="--c:${l.color || '#5b8cff'}"><span class="ti"><svg viewBox="0 0 24 24">${LIST_IC}</svg></span><div><b>${esc(l.name)}</b><small>${n ? (d === n ? 'All done!' : `${n - d} left · ${d} of ${n} done`) : 'Empty list'}</small><div class="mbar"><i style="width:${n ? 100 * d / n : 0}%;background:var(--c)"></i></div></div><span class="chev">›</span></button>`; }).join('')}</div>`;
     return;
   }
   const l = L.find(x => x.id === openList), items = [...l.items].sort((a, b) => a.done - b.done);
@@ -793,8 +793,8 @@ function renderTodo() {
   pane.innerHTML = `<div class="tlhead"><button class="linkbtn" data-tlback>‹ All lists</button><button class="linkbtn" data-tldel style="color:#e0533b">Delete list</button></div>
     <input class="tlname" id="tlname" value="${esc(l.name)}" maxlength="40" aria-label="List name">
     <div class="tlcolors">${TODO_COLORS.map(c => `<button class="${c === l.color ? 'on' : ''}" style="--sw:${c}" data-tlc="${c}" aria-label="Colour"></button>`).join('')}</div>
-    <ul class="titems" style="--c:${l.color || '#5b8cff'}">${items.map(i => `<li class="titem ${i.done ? 'done' : ''}"><button class="tck" data-ti="${esc(i.id)}" aria-pressed="${i.done}" aria-label="${i.done ? 'Undo' : 'Done'}: ${esc(i.text)}"><span class="box"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button><span>${esc(i.text)}</span><button class="tx" data-tix="${esc(i.id)}" aria-label="Remove ${esc(i.text)}">✕</button></li>`).join('') || '<li class="muted" style="padding:8px 4px">Nothing here yet. Add your first to-do below.</li>'}</ul>
-    <form class="tiadd" id="tiadd"><input id="tiText" maxlength="120" placeholder="Add a to-do" autocomplete="off"><button class="primary" type="submit">Add</button></form>
+    <form class="tiadd" id="tiadd" style="--c:${l.color || '#5b8cff'}"><button class="tiplus" type="submit" aria-label="Add to-do">+</button><input id="tiText" maxlength="120" placeholder="Add a to-do" autocomplete="off" enterkeyhint="done"></form>
+    <ul class="titems" style="--c:${l.color || '#5b8cff'}">${items.map(i => `<li class="titem ${i.done ? 'done' : ''}"><button class="tck" data-ti="${esc(i.id)}" aria-pressed="${i.done}" aria-label="${i.done ? 'Undo' : 'Done'}: ${esc(i.text)}"><span class="box"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button><span>${esc(i.text)}</span><button class="tx" data-tix="${esc(i.id)}" aria-label="Remove ${esc(i.text)}">✕</button></li>`).join('') || '<li class="muted" style="padding:8px 4px">Nothing here yet. Add your first to-do above.</li>'}</ul>
     ${l.items.some(i => i.done) ? '<button class="softbtn" data-tlclear>Clear done items</button>' : ''}`;
   if (keepFocus) $('tiText').focus();
 }
@@ -848,8 +848,8 @@ $('rform').addEventListener('submit', e => {
   const rep = radio('rRep'), q = { name: $('rName').value.trim() || 'Reminder', time: $('rTime').value, rep, date: rep === 'daily' || rep === 'weekdays' ? (rId ? (rms().find(x => x.id === rId) || {}).date || today() : today()) : ($('rDate').value || today()), remind: $('rRem').checked, note: $('rNote').value.trim() };
   const list = rms().map(x => ({ ...x }));
   if (rId) { const i = list.findIndex(x => x.id === rId); list[i] = { ...list[i], ...q }; } else list.push({ id: 'r' + Date.now().toString(36), ...q });
-  setRems(list); closeRem(); SFX.tick();
-  toast(q.remind && notifState() !== 'granted' ? 'Saved. Turn on notifications below to get pinged.' : 'Reminder saved.');
+  setRems(list); closeRem(); SFX.tick(); toast('Reminder saved.');
+  if (q.remind && q.time) askNotify();
 });
 $('rDel').onclick = () => { setRems(rms().filter(x => x.id !== rId)); closeRem(); toast('Reminder deleted.'); };
 document.querySelectorAll('input[name=calView]').forEach(x => x.addEventListener('change', renderCal));
@@ -857,15 +857,18 @@ document.querySelectorAll('input[name=calView]').forEach(x => x.addEventListener
 document.addEventListener('click', e => { const b = e.target.closest('[data-plan]'); if (!b) return; setRadio('calView', b.dataset.plan); showTab('cal'); renderCal(); });
 
 const notifState = () => ('Notification' in window) ? Notification.permission : 'unsupported';
+// only shown when something's wrong; otherwise permission is asked the first time you save with "Notify me" on
 function renderNotif() {
-  const s = notifState();
-  $('notifBtn').hidden = s !== 'default';
-  $('notifTxt').textContent = s === 'granted' ? 'On. You’ll get a notification when something is due, while the app is open (a tab in the background is fine).'
-    : s === 'denied' ? 'Notifications are blocked in your browser settings. Reminders still pop up inside the app.'
-    : s === 'unsupported' ? 'This browser can’t show notifications here. Reminders still pop up inside the app.'
-    : 'Get a notification when something is due, while the app is open.';
+  const s = notifState(), v = radio('calView');
+  $('notifCard').hidden = v === 'todo' || s === 'granted' || s === 'default';
+  $('notifTxt').textContent = s === 'denied' ? 'Notifications are blocked in your browser settings, so reminders only pop up inside the app.' : 'This browser can’t show notifications, so reminders only pop up inside the app.';
 }
-$('notifBtn').onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} renderNotif(); if (notifState() === 'granted') ping('Reminders are on', 'You’ll be pinged when something is due.'); };
+async function askNotify() {
+  if (notifState() !== 'default') return;
+  try { await Notification.requestPermission(); } catch (e) {}
+  if (notifState() === 'granted') ping('Notifications are on', 'You’ll be pinged when a reminder is due.');
+  renderNotif();
+}
 function ping(title, body) {
   try { if (notifState() === 'granted') new Notification(title, { body, tag: title + body }); } catch (e) {}
 }

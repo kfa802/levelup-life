@@ -7,7 +7,7 @@
 <title>Level Up Life</title>
 <meta name="claude:search" content="A warm, gamified daily life app: log habits as quests in training, food, school and work, creativity and rest, with minutes that scale XP, a daily ring around your profile picture, whose frame upgrades from bronze to diamond as you level up, a calendar of special day quests, separate repeating reminders, personal goals, and a mood journal. Pages for Today, Plan, Goals, Journal and You. Similar to Habitica, Finch or Daylio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Baloo+2:wght@800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -28,6 +28,7 @@
 
   <!-- =================== TODAY =================== -->
   <section class="view" id="v-today">
+    <div class="brand">Level Up Life</div>
     <header class="top hometop">
       <div class="greet">
         <span class="datepill"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span id="date"></span></span>
@@ -137,27 +138,22 @@
     <div id="todoPane" hidden></div>
 
     <div id="remPane" hidden>
+      <button class="newbtn top" id="addRem" style="--nc:#8b7cf6"><span class="np">+</span>New reminder</button>
       <div id="remList"></div>
-      <button class="softbtn" id="addRem">+ New reminder</button>
     </div>
 
-    <div class="card notif" id="notifCard">
-      <div>
-        <b>Notifications</b>
-        <p class="muted small" id="notifTxt">Get a notification when something is due, while the app is open.</p>
-      </div>
-      <button class="pillbtn" id="notifBtn">Turn on</button>
-    </div>
+    <p class="muted small notifnote" id="notifCard" hidden><span id="notifTxt"></span></p>
   </section>
 
   <!-- =================== GOALS =================== -->
   <section class="view" id="v-goals" hidden>
     <header class="pagehero" style="--h1:#2fbf8a;--h2:#4fb3e8">
       <svg class="phic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>
-      <div class="phtop"><button class="back" data-back aria-label="Back">‹</button><button class="pillbtn light" id="addGoal">+ Add</button></div>
+      <div class="phtop"><button class="back" data-back aria-label="Back">‹</button></div>
       <h1 class="pagetitle">Goals</h1>
       <p>Bigger targets on top of your daily quests. Link one to a quest and it counts itself, or count it yourself.</p>
     </header>
+    <button class="newbtn top" id="addGoal" style="--nc:#2fbf8a"><span class="np">+</span>New goal</button>
     <div class="goals" id="goals"></div>
   </section>
 
@@ -210,8 +206,8 @@
     <div class="badges" id="badges"></div>
 
     <div class="cardhead sub"><h2>Your daily tasks</h2><span class="muted small">Show up every day</span></div>
+    <button class="newbtn top" id="add" style="--nc:#ff7f5c"><span class="np">+</span>New daily task</button>
     <ul class="hlist" id="hlist"></ul>
-    <button class="softbtn" id="add">+ New daily task</button>
 
     <div class="cardhead sub"><h2>Settings</h2></div>
     <div class="card settings">
