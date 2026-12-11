@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fbf6f0">
 <title>Level Up Life</title>
-<meta name="claude:search" content="A warm, gamified daily life app: log habits as quests in training, food, school and work, creativity and rest, with minutes that scale XP, a daily ring around your profile picture, whose frame upgrades from bronze to diamond as you level up, a calendar of special day quests, separate repeating reminders, personal goals, and a mood journal. Pages for Today, Plan, Goals, Journal and You. Similar to Habitica, Finch or Daylio.">
+<meta name="claude:search" content="A warm, gamified daily life app: log habits as quests in training, food, school and work, creativity, social life and rest, with minutes that scale XP, a daily ring around your profile picture, whose frame upgrades from bronze to diamond as you level up, a calendar of special day quests, separate repeating reminders, personal goals, and a mood journal. Pages for Today, Plan, Goals, Journal and You. Similar to Habitica, Finch or Daylio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Baloo+2:wght@800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -40,10 +40,7 @@
           <svg class="sun-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
           <svg class="moon-ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
         </button>
-        <button class="flame" id="flame" data-go="you" aria-label="Day streak. Open your stats">
-          <svg viewBox="0 0 24 24"><defs><linearGradient id="flg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a36"/><stop offset="1" stop-color="#ffc24a"/></linearGradient></defs><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="url(#flg)"/></svg>
-          <b id="streakNum">0</b><span>day streak</span>
-        </button>
+        <button class="hdrav" data-acct aria-label="Account menu" aria-haspopup="menu"></button>
       </div>
     </header>
 
@@ -58,7 +55,8 @@
       <div class="hinfo">
         <div class="hrowtop">
           <div>
-            <p class="lvtag" id="lvtag">Level 1</p>
+            <div class="tagrow"><p class="lvtag" id="lvtag">Level 1</p><button class="flame" id="flame" data-go="you" aria-label="Day streak. Open your stats"><svg viewBox="0 0 24 24"><defs><linearGradient id="flg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a36"/><stop offset="1" stop-color="#ffc24a"/></linearGradient></defs><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="url(#flg)"/></svg><b id="streakNum">0</b><span>day streak</span>
+        </button></div>
             <h1 id="hname2">Hero</h1>
             <p class="ttl" id="htitle">Novice</p>
           </div>
@@ -80,7 +78,7 @@
       </div>
     </div>
 
-    <!-- reminders: repeating things like a pill. Tick them off, no XP -->
+    <!-- reminders: repeating things like a pill. Tick them off for +5 XP -->
     <div class="sched" id="sched"></div>
 
     <!-- the main event: today's quest log. Everything quest-related lives inside this zone -->
@@ -98,12 +96,12 @@
 
     <!-- mood check-in (separate from XP) -->
     <div class="card moodcard panel">
-      <h2>How’s today?</h2>
+      <div class="cardhead"><h2>How’s today?</h2><button class="linkbtn" data-go="journal">Journal ›</button></div>
       <div class="moods" id="moodPick"></div>
       <textarea id="note" rows="2" maxlength="600" placeholder="A few words about today (only you see this)"></textarea>
     </div>
 
-    <div class="card panel">
+    <div class="card panel goalcard">
       <div class="cardhead"><h2>Goals</h2><button class="linkbtn" data-go="goals" id="goalsAll" hidden>See all ›</button></div>
       <div class="gcircles" id="gstrip"></div>
     </div>
@@ -115,6 +113,9 @@
       <svg class="phic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
       <div class="phtop"><button class="back" data-back aria-label="Back">‹</button></div>
       <h1 class="pagetitle">Plan</h1>
+      <button class="themebtn sm" aria-label="Switch between day and night mode"><svg class="sun-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
+          <svg class="moon-ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+      <button class="hdrav" data-acct aria-label="Account menu" aria-haspopup="menu"></button>
       <p id="planSub">Things happening on a specific day. They show up under Reminders on that day.</p>
     </header>
     <div class="seg three calseg">
@@ -151,10 +152,39 @@
       <svg class="phic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>
       <div class="phtop"><button class="back" data-back aria-label="Back">‹</button></div>
       <h1 class="pagetitle">Goals</h1>
+      <button class="themebtn sm" aria-label="Switch between day and night mode"><svg class="sun-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
+          <svg class="moon-ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+      <button class="hdrav" data-acct aria-label="Account menu" aria-haspopup="menu"></button>
       <p>Bigger targets on top of your daily quests. Link one to a quest and it counts itself, or count it yourself.</p>
     </header>
-    <button class="newbtn top" id="addGoal" style="--nc:#2fbf8a"><span class="np">+</span>New goal</button>
-    <div class="goals" id="goals"></div>
+    <div class="seg three calseg">
+      <label><input type="radio" name="gView" value="goals" checked><span>Goals</span></label>
+      <label><input type="radio" name="gView" value="body"><span>Body</span></label>
+      <label><input type="radio" name="gView" value="food"><span>Food</span></label>
+    </div>
+
+    <div id="gGoalsPane">
+      <button class="newbtn top" id="addGoal" style="--nc:#2fbf8a"><span class="np">+</span>New goal</button>
+      <div class="goals" id="goals"></div>
+    </div>
+
+    <!-- ===== BODY: weight and muscle over time ===== -->
+    <div id="gBodyPane" hidden>
+      <button class="newbtn top" id="bLogAll" style="--nc:#5b8cff"><span class="np">+</span>Log your measurements</button>
+      <div id="bodyCards"></div>
+    </div>
+
+    <!-- ===== FOOD: calories and macros ===== -->
+    <div id="gFoodPane" hidden>
+      <div class="fdate"><button class="iconbtn" id="fPrev" aria-label="Previous day">‹</button><b id="fDay">Today</b><button class="iconbtn" id="fNext" aria-label="Next day">›</button></div>
+      <div class="card fsum" id="fSum"></div>
+      <button class="newbtn top" id="fAdd" style="--nc:#2fbf8a"><span class="np">+</span>Add food</button>
+      <div id="fMeals"></div>
+      <div class="card">
+        <div class="cardhead"><h2>Last 7 days</h2><span class="muted small" id="fWeekAvg"></span></div>
+        <div class="fweek" id="fWeek"></div>
+      </div>
+    </div>
   </section>
 
   <!-- =================== JOURNAL =================== -->
@@ -163,19 +193,83 @@
       <svg class="phic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2z"/><path d="M10 9h5M10 13h5"/></svg>
       <div class="phtop"><button class="back" data-back aria-label="Back">‹</button></div>
       <h1 class="pagetitle">Journal</h1>
-      <p>Your mood and notes. Just for you: it doesn’t give XP.</p>
+      <button class="themebtn sm" aria-label="Switch between day and night mode"><svg class="sun-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
+          <svg class="moon-ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+      <button class="hdrav" data-acct aria-label="Account menu" aria-haspopup="menu"></button>
+      <p>Your mood, feelings, thoughts and notes. Just for you: it doesn’t give XP.</p>
     </header>
-    <div class="card jwrite">
-      <div class="cardhead"><h2>Today</h2><span class="muted small" id="jwSaved"></span></div>
-      <div class="moods" id="jMood"></div>
-      <textarea id="jNote" rows="4" maxlength="2000" placeholder="How did today go? Anything you want to remember?"></textarea>
-      <button class="primary" id="jSave">Save entry</button>
+    <div class="seg three calseg">
+      <label><input type="radio" name="jView" value="mood" checked><span>Mood</span></label>
+      <label><input type="radio" name="jView" value="thoughts"><span>Thoughts</span></label>
+      <label><input type="radio" name="jView" value="notes"><span>Notes</span></label>
     </div>
-    <div class="card">
-      <div class="cardhead"><h2>Mood, last 14 days</h2><span class="muted small">Tap a day to edit it</span></div>
-      <div class="moodline" id="moodline"></div>
+
+    <!-- ===== MOOD: check-in, mood over time, feelings ===== -->
+    <div id="jMoodPane">
+      <div class="card jwrite">
+        <div class="cardhead"><h2>Today</h2><span class="muted small" id="jwSaved"></span></div>
+        <div class="moods" id="jMood"></div>
+        <textarea id="jNote" rows="3" maxlength="2000" placeholder="How did today go? Anything you want to remember?"></textarea>
+        <button class="primary" id="jSave">Save entry</button>
+      </div>
+      <div class="card jcard" style="--c:#9a86f4">
+        <div class="cardhead"><h2>How you’re feeling</h2><span class="pilltag" id="symCount">Today</span></div>
+        <p class="jlead">Anything you noticed today? Tap all that fit.</p>
+        <div class="symchips" id="symChips"></div>
+        <div class="symadd"><input id="symNew" maxlength="24" placeholder="Add your own…"><button class="iconbtn" id="symAdd" aria-label="Add feeling">+</button></div>
+      </div>
+      <div class="card">
+        <div class="cardhead"><h2>Mood, last 14 days</h2><span class="muted small">Tap a day to edit it</span></div>
+        <div class="moodline" id="moodline"></div>
+        <div class="symgrid" id="symGrid"></div>
+      </div>
     </div>
-    <div id="entries"></div>
+
+    <!-- ===== THOUGHTS: thought log, reminders, feel-better tools ===== -->
+    <div id="jThPane" hidden>
+      <div class="card thcard">
+        <div class="thhead"><span class="thic"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-1-9.9A6 6 0 0 1 17.6 7 4.5 4.5 0 0 1 17 16H9l-3 3z"/></svg></span><div><h2>Write down a thought</h2><p>Getting it out of your head can help.</p></div></div>
+        <textarea id="thText" rows="3" maxlength="400" placeholder="What’s on your mind?"></textarea>
+        <p class="jsub">What kind of thought is it?</p>
+        <div class="kindchips" id="thKind">
+          <label class="kneg"><input type="radio" name="thKind" value="neg" checked><span><em>🌧️</em>Negative</span></label>
+          <label class="kneu"><input type="radio" name="thKind" value="neu"><span><em>☁️</em>Neutral</span></label>
+          <label class="kpos"><input type="radio" name="thKind" value="pos"><span><em>☀️</em>Positive</span></label>
+        </div>
+        <button class="thbtn" id="thSave">Save thought</button>
+      </div>
+      <div class="card remcard" id="remCard">
+        <span class="remq" aria-hidden="true">“</span>
+        <span class="remlbl">A gentle reminder</span>
+        <p id="remText"></p>
+        <button class="linkbtn" id="remNext">Another one ›</button>
+      </div>
+      <button class="thopen" id="thOpen"><span class="thoic">📖</span><span><b>Your thoughts</b><small id="thOpenSub">Nothing saved yet</small></span><span class="chev">›</span></button>
+
+      <div class="feelpanel">
+      <div class="feelhd"><span class="shic"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><div><h2>Feel better</h2><p>Little tools for when it’s a lot</p></div></div>
+      <div class="tools">
+        <button class="tool" data-tool="box" style="--c:#5bc6d0"><span class="tlic"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/></svg></span><b>Box breathing</b><small>4 in · 4 hold · 4 out · 4 hold</small></button>
+        <button class="tool" data-tool="calm" style="--c:#2fbf8a"><span class="tlic"><svg viewBox="0 0 24 24"><path d="M3 12c3-5 6-5 9 0s6 5 9 0"/></svg></span><b>Calm breathing</b><small>4 in · 6 out, slows you down</small></button>
+        <button class="tool" data-tool="ground" style="--c:#9a86f4"><span class="tlic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></span><b>5-4-3-2-1</b><small>Ground yourself with your senses</small></button>
+        <button class="tool" data-tool="small" style="--c:#f4a640"><span class="tlic"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.8z"/></svg></span><b>Small things</b><small>Little actions that can help</small></button>
+        <button class="tool wide" data-tool="sounds" style="--c:#7d8cff"><span class="tlic"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><b>Calming sounds</b><small>Rain, waves, wind and more. Mix them, set a timer</small></button>
+      </div>
+      </div>
+      <div class="card talkcard">
+        <b>Need someone to talk to?</b>
+        <p class="muted small">It’s okay to reach out. Free to call, and you don’t have to give your name.</p>
+        <a class="talkrow" href="tel:70201201"><span>Livslinien</span><b>70 201 201</b></a>
+        <a class="talkrow" href="tel:39252525"><span>Psykiatrifonden</span><b>39 25 25 25</b></a>
+        <a class="talkrow" href="tel:112"><span>Emergency</span><b>112</b></a>
+      </div>
+    </div>
+
+    <!-- ===== NOTES: ideas and things to remember ===== -->
+    <div id="jNtPane" hidden>
+      <button class="newbtn top" id="ntNew" style="--nc:#f4a640"><span class="np">+</span>New note</button>
+      <div id="ntList"></div>
+    </div>
   </section>
 
   <!-- =================== YOU =================== -->
@@ -184,35 +278,81 @@
       <svg class="phic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg>
       <div class="phtop"><button class="back" data-back aria-label="Back">‹</button></div>
       <h1 class="pagetitle">You</h1>
+      <button class="themebtn sm" aria-label="Switch between day and night mode"><svg class="sun-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
+          <svg class="moon-ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+      <button class="hdrav" data-acct aria-label="Account menu" aria-haspopup="menu"></button>
       <p>Your levels, stats, badges and settings.</p>
     </header>
     <div class="card youhead">
-      <button class="yav" id="yav" aria-label="Change your picture"></button>
+      <button class="yav" id="yav" aria-label="Edit profile"></button>
       <div>
         <h2 id="yname">Hero</h2>
         <p class="muted" id="ytier"></p>
+        <div class="ystreak" id="ystreak"></div>
         <div class="xpbar"><i id="yxp"></i></div>
-        <button class="pillbtn small" id="photoBtn2">Change photo</button>
+        <button class="editprof" id="editProfile"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>Edit profile</button>
       </div>
     </div>
+
+    <div class="sechd" style="--h1:#ff7f5c;--h2:#ffb547"><span class="shic"><svg viewBox="0 0 24 24"><path d="M5 19v-6M12 19V5M19 19v-9"/></svg></span><h2>Your stats</h2></div>
     <div class="rings" id="rings"></div>
-    <div class="card">
-      <div class="cardhead"><h2>XP this week</h2><span class="muted" id="weekTotal"></span></div>
+    <div class="card weekcard">
+      <div class="cardhead"><h2>XP this week</h2><span class="pilltag" id="weekTotal"></span></div>
       <div class="week" id="week"></div>
     </div>
     <div class="nums" id="nums"></div>
 
-    <div class="cardhead sub"><h2>Badges</h2><span class="muted" id="badgeCount"></span></div>
-    <div class="badges" id="badges"></div>
-
-    <div class="cardhead sub"><h2>Your daily tasks</h2><span class="muted small">Show up every day</span></div>
+    <div class="sechd" style="--h1:#ff7f5c;--h2:#ec6fb3"><span class="shic"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></span><h2>Your daily tasks</h2><span class="pilltag">Every day</span></div>
     <button class="newbtn top" id="add" style="--nc:#ff7f5c"><span class="np">+</span>New daily task</button>
     <ul class="hlist" id="hlist"></ul>
+    <button class="restorebtn" id="reset2"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>Restore default quests</button>
 
-    <div class="cardhead sub"><h2>Settings</h2></div>
+    <div class="sechd" style="--h1:#ffb547;--h2:#ff8f6b"><span class="shic"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-3 5 3-1.5-8"/></svg></span><h2>Badges</h2><span class="pilltag" id="badgeCount"></span></div>
+    <div class="badges" id="badges"></div>
+  </section>
+
+  <nav class="tabs" aria-label="Main">
+    <button data-tab="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Today</button>
+    <button data-tab="cal"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</button>
+    <button data-tab="goals"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>Goals</button>
+    <button data-tab="journal"><svg viewBox="0 0 24 24"><path d="M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2z"/><path d="M10 9h5M10 13h5"/></svg>Journal</button>
+    <button data-tab="you"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg>You</button>
+  </nav>
+</div>
+
+<!-- =================== EDIT PROFILE + SETTINGS =================== -->
+<div class="sheet-wrap" id="psheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="psTitle">
+    <div class="grab"></div>
+    <button type="button" class="sheetx" data-close aria-label="Close">✕</button>
+    <h2 id="psTitle">Edit profile</h2>
+
+    <div class="cropwrap">
+      <div class="cropbox" id="cropBox"><img id="cropImg" alt="" draggable="false"><span id="cropEmpty">No photo yet</span></div>
+      <p class="muted small" id="cropHint">Drag to move the picture. Use the slider to zoom.</p>
+      <div class="zoomrow"><span>−</span><input type="range" id="cropZoom" min="1" max="3" step="0.01" value="1" aria-label="Zoom"><span>+</span></div>
+      <div class="cropbtns"><button class="ghost" id="photoBtn">Choose photo</button><button class="danger" id="photoDel">Remove</button></div>
+    </div>
+    <label class="lbl" for="hname">Your name</label>
+    <input id="hname" maxlength="18">
+    <button class="primary" id="saveProfile">Save profile</button>
+
+    <div id="acctBox" hidden>
+      <h2 class="setttl">Account</h2>
+      <div class="card">
+        <div id="acctOut">
+          <p class="muted small" style="margin:0 0 12px">Sign in to keep your progress safe and use it on any device. New here? This creates your account.</p>
+          <button class="gbtn" id="gSignIn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
+        </div>
+        <div id="acctIn" hidden>
+          <div class="acct"><span id="acctPic"></span><div><b id="acctName"></b><small id="acctMail"></small></div></div>
+          <button class="ghost" id="gSignOut" style="width:100%">Log out</button>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="setttl">Settings</h2>
     <div class="card settings">
-      <div class="srow"><span>Profile picture</span><span class="srbtns"><button class="linkbtn" id="photoBtn">Change</button><button class="linkbtn muted" id="photoDel">Remove</button></span></div>
-      <label class="srow" for="hname"><span>Your name</span><input id="hname" maxlength="18"></label>
       <div class="srow look"><span>Look<small class="muted" id="lookHelp"></small></span>
         <div class="seg mini">
           <label><input type="radio" name="theme" value="time" checked><span>Time</span></label>
@@ -226,15 +366,152 @@
       <button class="srow" id="reset"><span>Restore default quests</span></button>
     </div>
     <p class="muted small" id="status">Loading…</p>
-  </section>
+  </div>
+</div>
 
-  <nav class="tabs" aria-label="Main">
-    <button data-tab="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Today</button>
-    <button data-tab="cal"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</button>
-    <button data-tab="goals"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>Goals</button>
-    <button data-tab="journal"><svg viewBox="0 0 24 24"><path d="M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2z"/><path d="M10 9h5M10 13h5"/></svg>Journal</button>
-    <button data-tab="you"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg>You</button>
-  </nav>
+<!-- =================== BODY LOG POP-UP =================== -->
+<div class="sheet-wrap" id="bsheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bsTitle">
+    <div class="grab"></div>
+    <button type="button" class="sheetx" data-close aria-label="Close">✕</button>
+    <h2 id="bsTitle">Log weight</h2>
+    <div id="bsLogBox">
+      <div id="bsChart"></div>
+      <label class="lbl" for="bsDate">Date</label><input id="bsDate" type="date">
+      <div class="bfields" id="bsFields"></div>
+      <p class="muted small">Fill in what you measured. Empty fields are skipped.</p>
+      <button class="primary" id="bsSave">Save</button>
+      <button class="linkbtn bshistbtn" id="bsHistBtn">Show earlier entries</button>
+      <div id="bsList" hidden></div>
+    </div>
+    <div id="bsGoalBox" hidden>
+      <label class="lbl" for="bsGoal" id="bsGoalLbl">Goal weight (kg)</label>
+      <input id="bsGoal" type="number" inputmode="decimal" step="0.1" min="0" placeholder="e.g. 65">
+      <button class="primary" id="bsGoalSave">Save goal</button>
+      <button class="ghost" id="bsGoalDel" style="width:100%;margin-top:10px">Remove goal</button>
+    </div>
+  </div>
+</div>
+
+<!-- =================== FOOD POP-UP =================== -->
+<div class="sheet-wrap" id="fsheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fsTitle">
+    <div class="grab"></div>
+    <button type="button" class="sheetx" data-close aria-label="Close">✕</button>
+    <h2 id="fsTitle">Add food</h2>
+    <button class="scanbtn" id="fsScan"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg><span><b>Scan a barcode</b><small>Fills in the name and nutrition for you</small></span></button>
+    <div class="frecent" id="fsRecent"></div>
+    <label class="lbl" for="fsName">What did you eat?</label>
+    <input id="fsName" maxlength="60" placeholder="e.g. Oatmeal with berries">
+    <div class="seg four fmeal" id="fsMeal">
+      <label><input type="radio" name="fsMeal" value="b"><span>Breakfast</span></label>
+      <label><input type="radio" name="fsMeal" value="l"><span>Lunch</span></label>
+      <label><input type="radio" name="fsMeal" value="d"><span>Dinner</span></label>
+      <label><input type="radio" name="fsMeal" value="s"><span>Snack</span></label>
+    </div>
+    <div class="fnums">
+      <div><label class="lbl" for="fsKcal">Calories</label><input id="fsKcal" type="number" inputmode="numeric" min="0" placeholder="kcal"></div>
+      <div><label class="lbl" for="fsP">Protein</label><input id="fsP" type="number" inputmode="decimal" min="0" step="0.1" placeholder="g"></div>
+      <div><label class="lbl" for="fsC">Carbs</label><input id="fsC" type="number" inputmode="decimal" min="0" step="0.1" placeholder="g"></div>
+      <div><label class="lbl" for="fsF">Fat</label><input id="fsF" type="number" inputmode="decimal" min="0" step="0.1" placeholder="g"></div>
+    </div>
+    <p class="muted small">Only calories are needed. Macros are optional.</p>
+    <button class="primary" id="fsSave">Save</button>
+    <button class="danger" id="fsDel" style="width:100%;margin-top:10px">Delete</button>
+  </div>
+</div>
+
+<!-- =================== BARCODE SCANNER =================== -->
+<div class="sheet-wrap" id="scsheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scTitle">
+    <div class="grab"></div>
+    <button type="button" class="sheetx" data-close aria-label="Close">✕</button>
+    <h2 id="scTitle">Scan a barcode</h2>
+    <div class="scview" id="scView"></div>
+    <p class="muted small center" id="scMsg">Point your camera at the barcode on the package.</p>
+    <div class="symadd scman"><input id="scCode" inputmode="numeric" maxlength="14" placeholder="Or type the barcode number"><button class="iconbtn" id="scLook" aria-label="Look up">›</button></div>
+    <div id="scRes"></div>
+    <p class="muted small center scsrc">Product info from Open Food Facts, a free food database.</p>
+  </div>
+</div>
+
+<!-- =================== DAILY FOOD GOALS POP-UP =================== -->
+<div class="sheet-wrap" id="fgsheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fgTitle">
+    <div class="grab"></div>
+    <button type="button" class="sheetx" data-close aria-label="Close">✕</button>
+    <h2 id="fgTitle">Daily goals</h2>
+    <div class="fnums">
+      <div><label class="lbl" for="fgKcal">Calories</label><input id="fgKcal" type="number" inputmode="numeric" min="0"></div>
+      <div><label class="lbl" for="fgP">Protein (g)</label><input id="fgP" type="number" inputmode="numeric" min="0"></div>
+      <div><label class="lbl" for="fgC">Carbs (g)</label><input id="fgC" type="number" inputmode="numeric" min="0"></div>
+      <div><label class="lbl" for="fgF">Fat (g)</label><input id="fgF" type="number" inputmode="numeric" min="0"></div>
+    </div>
+    <p class="muted small">Not sure what to pick? An online calculator, a dietitian or your doctor can help you find numbers that fit you.</p>
+    <button class="primary" id="fgSave">Save goals</button>
+  </div>
+</div>
+
+<!-- =================== YOUR THOUGHTS (full list) =================== -->
+<div class="sheet-wrap" id="thlsheet" hidden>
+  <div class="sheet notesheet" role="dialog" aria-modal="true" aria-labelledby="thlTitle">
+    <div class="grab"></div>
+    <button type="button" class="sheetx" data-close aria-label="Close">✕</button>
+    <h2 id="thlTitle">Your thoughts</h2>
+    <div class="seg three thfilter" id="thFilter">
+      <label><input type="radio" name="thF" value="all" checked><span>All</span></label>
+      <label><input type="radio" name="thF" value="neg"><span>Negative</span></label>
+      <label><input type="radio" name="thF" value="pos"><span>Positive</span></label>
+    </div>
+    <div class="thscroll" id="thList"></div>
+  </div>
+</div>
+
+<!-- =================== NOTE POP-UP =================== -->
+<div class="sheet-wrap" id="nsheet" hidden>
+  <div class="sheet notesheet" role="dialog" aria-modal="true" aria-labelledby="nsTitle">
+    <div class="grab"></div>
+    <button type="button" class="sheetx" data-close aria-label="Close">✕</button>
+    <h2 id="nsTitle">New note</h2>
+    <input id="nsHead" class="nshead" maxlength="80" placeholder="Title (optional)">
+    <div class="ntools" id="ntools" role="toolbar" aria-label="Formatting">
+      <button type="button" data-cmd="bold" aria-label="Bold"><b>B</b></button>
+      <button type="button" data-cmd="italic" aria-label="Italic"><i>I</i></button>
+      <button type="button" data-cmd="underline" aria-label="Underline"><u>U</u></button>
+      <button type="button" data-cmd="h3" aria-label="Heading">H</button>
+      <span class="nsep"></span>
+      <button type="button" data-cmd="insertUnorderedList" aria-label="Bullet list"><svg viewBox="0 0 24 24"><circle cx="5" cy="7" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="5" cy="17" r="1.6"/><path d="M10 7h10M10 12h10M10 17h10"/></svg></button>
+      <button type="button" data-cmd="insertOrderedList" aria-label="Numbered list"><svg viewBox="0 0 24 24"><path d="M10 7h10M10 12h10M10 17h10"/><text x="2.5" y="9" font-size="6.5" font-weight="800">1</text><text x="2.5" y="14" font-size="6.5" font-weight="800">2</text><text x="2.5" y="19" font-size="6.5" font-weight="800">3</text></svg></button>
+    </div>
+    <div class="noteed" id="nsEd" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note" data-ph="Write your note or idea…"></div>
+    <div class="nsbtns"><button class="danger" id="nsDel">Delete</button><button class="primary" id="nsSave">Save note</button></div>
+  </div>
+</div>
+
+<!-- =================== FEEL-BETTER TOOL =================== -->
+<div class="sheet-wrap" id="tsheet" hidden>
+  <div class="sheet toolsheet" role="dialog" aria-modal="true" aria-labelledby="tsTitle">
+    <div class="grab"></div>
+    <button type="button" class="sheetx" data-close aria-label="Close">✕</button>
+    <h2 id="tsTitle"></h2>
+    <div id="tsBody"></div>
+  </div>
+</div>
+
+<div class="nowplay" id="nowPlay" hidden><button id="npOpen"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span id="npTxt">Sounds</span></button><button id="npStop" aria-label="Stop sounds">■</button></div>
+
+<div class="amenu" id="amenu" role="menu" hidden></div>
+
+<!-- =================== SIGN IN (first visit) =================== -->
+<div class="sheet-wrap" id="wsheet" hidden>
+  <div class="sheet welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle">
+    <div class="grab"></div>
+    <div class="wic">L</div>
+    <h2 id="wTitle">Welcome to Level Up Life</h2>
+    <p>Sign in to save your progress and use it on your phone and computer. No account yet? This makes one.</p>
+    <button class="gbtn" id="wSignIn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
+    <button class="ghost" id="wLater">Not now</button>
+  </div>
 </div>
 
 <!-- =================== LOG MINUTES POP-UP =================== -->
@@ -466,6 +743,8 @@
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div class="toast" id="toast" role="status" aria-live="polite"><span class="t-ic" id="tic"></span><span id="tmsg"></span><button id="tbtn" hidden>Undo</button></div>
 
+<script src="firebase-config.js"></script>
 <script src="script.js"></script>
+<script type="module" src="cloud.js"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@ A gamified daily life app. Habits are quests that earn XP, your profile picture 
 
 ## Pages
 - **Today:** your picture in the daily ring, quests split into Training, Food, School & work, Creativity and Rest, a mood check-in, "form" bars that drop if you skip days, and your goals
-- **Plan:** three tabs. **Calendar:** a Calendar of one-day "calendar quests" (they show up under Reminders, no XP). **Reminders:** for repeating things like a pill (tick off, no XP, notifications while the app is open). **To-do:** your own lists (groceries, uni…) to tick off, no XP
+- **Plan:** three tabs. **Calendar:** a Calendar of one-day "calendar quests" (they show up under Reminders, +5 XP when done). **Reminders:** for repeating things like a pill (tick off for +5 XP, notifications while the app is open). **To-do:** your own lists (groceries, uni…) to tick off, no XP
 - **Goals:** bigger targets, linked to a quest or counted by you, with XP rewards
 - **Journal:** mood and notes per day, separate from XP
 - **You:** category levels, XP this week, badges, quest editor and settings
@@ -22,3 +22,14 @@ Notifications only work while the app is open in a tab. Real phone notifications
 - `index.html` – structure
 - `style.css` – styling
 - `script.js` – logic
+- `cloud.js` – Google sign-in and saving to your account (Firebase)
+- `firebase-config.js` – your Firebase project settings
+- `firestore.rules` – security rules: each person only sees their own data
+
+## Google sign-in (Firebase)
+1. Go to console.firebase.google.com, add a project, and add a **Web app**. Copy its config into `firebase-config.js`.
+2. **Authentication** → Get started → Sign-in method → **Google** → Enable.
+3. **Authentication** → Settings → Authorized domains → add `kfa802.github.io`.
+4. **Firestore Database** → Create database → Rules tab → paste `firestore.rules` → Publish.
+
+Without the config, the app still works and saves only in the browser.
