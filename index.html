@@ -89,12 +89,7 @@
         <span class="qbic"><svg viewBox="0 0 24 24"><path d="M14.5 3H21v6.5L10.5 20 4 13.5z"/><path d="M4 20l3.2-3.2M2.5 15.5l6 6"/></svg></span>
         <div class="qbtxt"><h2 id="qday">Daily quests</h2><p id="qsub"></p></div>
       </div>
-      <div class="qbrow">
-        <button class="iconbtn" id="prev" aria-label="Previous day">‹</button>
-        <div class="qbbar"><i id="qbfill"></i></div>
-        <button class="iconbtn" id="next" aria-label="Next day">›</button>
-      </div>
-      <button class="qbtoday" id="backToday" hidden>‹ Back to today</button>
+      <div class="qbbar qbsolo"><i id="qbfill"></i></div>
     </div>
     <div class="demo" id="demo" hidden>Example progress. Log a quest to start your own.</div>
     <div id="sections"></div>
@@ -117,7 +112,7 @@
   <section class="view" id="v-cal" hidden>
     <header class="pagehero" style="--h1:#5b8cff;--h2:#9a86f4">
       <svg class="phic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
-      <div class="phtop"><button class="back" data-back aria-label="Back">‹</button><button class="pillbtn light" id="addEvent">+ Add</button></div>
+      <div class="phtop"><button class="back" data-back aria-label="Back">‹</button></div>
       <h1 class="pagetitle">Plan</h1>
       <p id="planSub">Things happening on a specific day. They show up under Reminders on that day.</p>
     </header>
@@ -136,14 +131,14 @@
         </div>
         <div class="month" id="month"></div>
       </div>
-      <h2 class="dayhead" id="selName"></h2>
-      <div id="selList"></div>
+      <p class="muted small calhint">Tap a day to see it or add something to it.</p>
     </div>
 
     <div id="todoPane" hidden></div>
 
     <div id="remPane" hidden>
       <div id="remList"></div>
+      <button class="softbtn" id="addRem">+ New reminder</button>
     </div>
 
     <div class="card notif" id="notifCard">
@@ -372,6 +367,18 @@
       <button type="submit" class="primary">Save</button>
     </div>
   </form>
+</div>
+
+<!-- =================== DAY POP-UP (tap a date in the calendar) =================== -->
+<div class="sheet-wrap" id="dsheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dsTitle">
+    <div class="grab"></div>
+    <button type="button" class="sheetx" data-close aria-label="Close">✕</button>
+    <h2 id="dsTitle">Day</h2>
+    <div id="dsEvents"></div>
+    <button class="primary" id="dsAdd">+ Add event on this day</button>
+    <div id="dsSum"></div>
+  </div>
 </div>
 
 <!-- =================== REMINDER POP-UP =================== -->

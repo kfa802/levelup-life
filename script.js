@@ -288,7 +288,7 @@ function renderToday() {
   $('chestSub').textContent = open ? `Chest opened! +${PERFECT_BONUS} XP` : `${left} left to open the chest`;
 
   $('qday').textContent = viewDate === t ? 'Daily quests' : viewDate === addDays(t, -1) ? 'Yesterday’s quests' : fmtDay(viewDate, { weekday: 'short', day: 'numeric', month: 'short' });
-  $('next').disabled = viewDate >= t; $('backToday').hidden = viewDate === t; $('demo').hidden = !demo;
+  viewDate = t; $('demo').hidden = !demo;
   { const all = hab().length + logsOn(viewDate).length, dn = all - left, xpD = dayTotal(days[viewDate]);
     $('qsub').textContent = !all ? 'Add your first quest' : dn === all ? `All ${all} done · +${xpD} XP` : `${dn} of ${all} done · +${xpD} XP${viewDate === t ? ' today' : ''}`;
     $('qbfill').style.width = (all ? 100 * dn / all : 0) + '%'; }
@@ -384,20 +384,38 @@ function renderCal() {
   for (let i = 0; i < 42; i++) {
     const d = addDays(start, i); if (i >= 35 && d.slice(0, 7) !== calMonth) break;
     const n = specialsOn(d).length;
-    o += `<button data-day="${d}" class="${d.slice(0, 7) !== calMonth ? 'out' : ''} ${d === t ? 'today' : ''} ${d === calSel ? 'sel' : ''}" aria-label="${fmtDay(d)}${n ? `, ${n} item${n > 1 ? 's' : ''}` : ''}">${parse(d).getDate()}<span class="dots">${'<i></i>'.repeat(Math.min(n, 3))}</span></button>`;
+    const fr = d <= t ? dayFrac(days[d]) : 0;
+    o += `<button data-day="${d}" style="${fr && d !== calSel ? `background:color-mix(in srgb, var(--acc) ${Math.round(10 + 40 * fr)}%, transparent)` : ''}" class="${d.slice(0, 7) !== calMonth ? 'out' : ''} ${d === t ? 'today' : ''} ${d === calSel ? 'sel' : ''}" aria-label="${fmtDay(d)}${n ? `, ${n} item${n > 1 ? 's' : ''}` : ''}">${parse(d).getDate()}<span class="dots">${'<i></i>'.repeat(Math.min(n, 3))}</span></button>`;
   }
   $('month').innerHTML = o;
-  $('selName').textContent = calSel === t ? 'Today' : fmtDay(calSel);
-  const list = specialsOn(calSel);
-  $('selList').innerHTML = list.map(e => { const S = STATS[e.cat] || STATS.int; return `<button class="evcard" data-eedit="${esc(e.id)}" style="--c:${S.c}"><span class="et">${e.time ? esc(e.time) : 'All day'}</span><div><div class="en">${esc(e.name)}</div>${e.note ? `<div class="ex">${esc(e.note)}</div>` : ''}</div><span class="chev">›</span></button>`; }).join('')
-    || `<p class="muted">Nothing planned. Tap “+ Add” to put something on this day.</p>`;
   $('remList').innerHTML = rms().map(r => `<button class="remrow" data-redit="${esc(r.id)}"><span class="et">${esc(r.time || '')}</span><div><div class="en">${esc(r.name)}</div><div class="ex">${r.rep === 'none' ? fmtDay(r.date, { weekday: 'short', day: 'numeric', month: 'short' }) : r.rep === 'weekly' ? 'Every ' + fmtDay(r.date, { weekday: 'long' }) : REP[r.rep]}${r.note ? ' · ' + esc(r.note) : ''}${r.remind === false ? ' · no notification' : ''}</div></div><span class="chev">›</span></button>`).join('')
     || '<p class="muted">No reminders yet.</p>';
   const v = radio('calView'); $('calPane').hidden = v !== 'cal'; $('remPane').hidden = v !== 'rem'; $('todoPane').hidden = v !== 'todo'; $('notifCard').hidden = v === 'todo';
   $('planSub').textContent = v === 'rem' ? 'Repeating things to remember, like a pill or watering plants. Tick them off on Today.' : v === 'todo' ? 'Lists of things you need to get done. Make one for anything.' : 'Things happening on a specific day. They show up under Reminders on that day.';
-  $('addEvent').textContent = v === 'todo' ? (openList ? '+ Item' : '+ List') : '+ Add';
   renderTodo();
   renderNotif();
+}
+
+// what you did on a day: shown when you tap a day in the calendar
+function daySummary(d) {
+  const t = today(); if (d > t) return '';
+  const day = getDay(d), xp = dayTotal(days[d]), pct = Math.round(100 * dayFrac(day));
+  const done = [];
+  for (const h of hab()) if (((day.done || {})[h.id] || 0) > 0) {
+    const v = day.done[h.id], kd = (day.kind || {})[h.id];
+    done.push({ c: STATS[h.stat].c, name: h.name, det: h.type === 'time' ? `${kd ? kd + ' · ' : ''}${v} min` : h.type === 'count' ? `${v}/${h.target}` : '', xp: xpOf(h, day), full: prog(h, day) >= 1 });
+  }
+  for (const e of logsOn(d)) if (spDone(e, day)) done.push({ c: (STATS[e.cat] || STATS.int).c, name: e.name, det: e.mins ? `${e.mins} min · log` : 'log', xp: e.xp, full: true });
+  const missed = hab().filter(h => !((day.done || {})[h.id] > 0)).length;
+  const rem = remsOn(d), remDone = rem.filter(r => (day.ev || {})[r.id]).length;
+  return `<div class="card daysum">
+    <div class="dshead"><div class="dsring" style="--p:${pct}"><span>${pct}%</span></div>
+      <div><b>${d === t ? 'Today so far' : 'How the day went'}</b><p class="muted">${done.length} done · +${xp} XP${day.bonus ? ' · chest opened' : ''}</p></div></div>
+    ${done.length ? `<ul class="dslist">${done.map(x => `<li style="--c:${x.c}"><i></i><span>${esc(x.name)}${x.det ? `<small>${esc(x.det)}</small>` : ''}</span><em>+${x.xp}</em></li>`).join('')}</ul>` : '<p class="muted">Nothing logged this day.</p>'}
+    ${missed && d < t ? `<p class="muted small">${missed} daily task${missed === 1 ? '' : 's'} not done</p>` : ''}
+    ${rem.length ? `<p class="muted small">Reminders: ${remDone} of ${rem.length} ticked off</p>` : ''}
+    ${day.mood || day.note ? `<button class="dsmood" data-jd="${d}">${day.mood ? face(day.mood - 1) : ''}<span>${day.mood ? `<b>${MOODS[day.mood - 1].n}</b>` : ''}${day.note ? `<small>${esc(day.note)}</small>` : ''}</span></button>` : ''}
+  </div>`;
 }
 
 /* =====================================================
@@ -630,9 +648,6 @@ $('sections').addEventListener('click', e => {
   if (a === 'time') { openLog(id); return; }
   setVal(id, (v, h) => a === 'tog' ? (v ? 0 : 1) : a === 'inc' ? (v >= h.target ? v : v + 1) : Math.max(v - 1, 0));
 });
-$('backToday').onclick = () => { viewDate = today(); renderToday(); };
-$('prev').onclick = () => { viewDate = addDays(viewDate, -1); renderToday(); };
-$('next').onclick = () => { if (viewDate < today()) { viewDate = addDays(viewDate, 1); renderToday(); } };
 $('sections').addEventListener('click', e => { const b = e.target.closest('[data-logcat]'); if (b) openSheet(-1, true, 'once', b.dataset.logcat); });
 
 /* ---------- log minutes pop-up ---------- */
@@ -721,7 +736,20 @@ $('note').addEventListener('change', e => { startReal(); const t = today(), day 
    ===================================================== */
 $('mPrev').onclick = () => { const [y, m] = calMonth.split('-').map(Number); calMonth = ymd(new Date(y, m - 2, 1)).slice(0, 7); renderCal(); };
 $('mNext').onclick = () => { const [y, m] = calMonth.split('-').map(Number); calMonth = ymd(new Date(y, m, 1)).slice(0, 7); renderCal(); };
-$('month').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) { calSel = b.dataset.day; if (calSel.slice(0, 7) !== calMonth) calMonth = calSel.slice(0, 7); renderCal(); } });
+$('month').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) { calSel = b.dataset.day; if (calSel.slice(0, 7) !== calMonth) calMonth = calSel.slice(0, 7); renderCal(); openDay(calSel); } });
+// the day pop-up: that day's events (tap to edit), add one, and for past days how the day went
+function openDay(d) {
+  const t = today(), list = specialsOn(d).filter(e => e.src !== 'log');
+  $('dsTitle').textContent = d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : fmtDay(d);
+  $('dsEvents').innerHTML = list.length ? `<span class="lbl">Events</span>` + list.map(e => `<button class="evcard" data-eedit="${esc(e.id)}"><span class="et">${e.time ? esc(e.time) : 'All day'}</span><div><div class="en">${esc(e.name)}</div>${e.note ? `<div class="ex">${esc(e.note)}</div>` : ''}</div><span class="chev">›</span></button>`).join('') : `<p class="muted">Nothing planned${d < t ? '' : ' yet'}.</p>`;
+  $('dsAdd').hidden = d < t;
+  $('dsSum').innerHTML = d < t ? daySummary(d) : '';
+  $('dsheet').hidden = false;
+}
+$('dsEvents').addEventListener('click', e => { const b = e.target.closest('[data-eedit]'); if (b) { $('dsheet').hidden = true; openEvent(b.dataset.eedit); } });
+$('dsAdd').onclick = () => { $('dsheet').hidden = true; openEvent(null); };
+$('dsheet').addEventListener('click', e => { if (e.target === $('dsheet')) $('dsheet').hidden = true; });
+$('addRem').onclick = () => openRem(null);
 let eId = null;
 $('eCat').innerHTML = CATS.map(k => `<label><input type="radio" name="eCat" value="${k}"><span><i style="background:${STATS[k].c}"></i>${STATS[k].n}</span></label>`).join('');
 $('eXp').innerHTML = SP_XP.map(x => `<label><input type="radio" name="eXp" value="${x}"><span>+${x}</span></label>`).join('');
@@ -733,8 +761,7 @@ function openEvent(id) {
   $('eDel').hidden = !id; $('esheet').hidden = false; setTimeout(() => $('eName').focus(), 50);
 }
 const closeEvent = () => { $('esheet').hidden = true; };
-$('addEvent').onclick = () => { const v = radio('calView'); if (v === 'rem') openRem(null); else if (v === 'todo') { if (openList) $('tiText').focus(); else newList(); } else openEvent(null); };
-$('selList').addEventListener('click', e => { const b = e.target.closest('[data-eedit]'); if (b) openEvent(b.dataset.eedit); });
+
 $('eCancel').onclick = closeEvent;
 $('esheet').addEventListener('click', e => { if (e.target === $('esheet')) closeEvent(); });
 function setEvents(list) { events = list; save('events', { list }); for (const d in days) days[d] = finalize({ ...days[d] }); render(); }
@@ -743,10 +770,10 @@ $('eform').addEventListener('submit', e => {
   const q = { name: $('eName').value.trim() || 'Calendar quest', date: $('eDate').value || today(), time: $('eTime').value, cat: radio('eCat'), xp: +radio('eXp'), remind: $('eRem').checked, note: $('eNote').value.trim() };
   const list = evs().map(x => ({ ...x }));
   if (eId) { const i = list.findIndex(x => x.id === eId); list[i] = { ...list[i], ...q }; } else list.push({ id: 'e' + Date.now().toString(36), ...q });
-  calSel = q.date; calMonth = q.date.slice(0, 7); setEvents(list); closeEvent(); SFX.tick();
-  toast(q.date === today() ? 'Added to today’s quests!' : `Added to ${fmtDay(q.date, { weekday: 'long', day: 'numeric', month: 'short' })}.`);
+  calSel = q.date; calMonth = q.date.slice(0, 7); setEvents(list); closeEvent(); SFX.tick(); openDay(q.date);
+  toast(q.date === today() ? 'Added to today’s reminders.' : `Added to ${fmtDay(q.date, { weekday: 'long', day: 'numeric', month: 'short' })}.`);
 });
-$('eDel').onclick = () => { const list = evs().filter(x => x.id !== eId); setEvents(list); closeEvent(); toast('Event deleted.'); };
+$('eDel').onclick = () => { const d = (evs().find(x => x.id === eId) || {}).date; const list = evs().filter(x => x.id !== eId); setEvents(list); closeEvent(); toast('Event deleted.'); if (d) openDay(d); };
 
 /* ---------- to-do lists ---------- */
 let openList = null;
@@ -1012,7 +1039,7 @@ $('goals').addEventListener('click', e => {
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  for (const id of ['lsheet', 'sheet', 'esheet', 'rsheet', 'gsheet', 'jsheet']) if (!$(id).hidden) { $(id).hidden = true; return; }
+  for (const id of ['lsheet', 'sheet', 'esheet', 'rsheet', 'gsheet', 'jsheet', 'dsheet']) if (!$(id).hidden) { $(id).hidden = true; return; }
   if (!$('modal').hidden) $('mOk').click();
 });
 
