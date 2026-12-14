@@ -1029,3 +1029,132 @@ textarea { width: 100%; border: 1.5px solid var(--line); border-radius: 16px; ba
 .rangechips { display: flex; justify-content: center; gap: 4px; margin: 10px auto 2px; padding: 3px; width: max-content; border-radius: 12px; background: var(--card2); }
 .rangechips button { border: 0; background: none; border-radius: 9px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 800; color: var(--mute); cursor: pointer; }
 .rangechips button.on { background: var(--solid); color: var(--ink); box-shadow: 0 1px 4px rgb(0 0 0 / .1); }
+
+/* reminders: visible tick circles + "+5 XP" */
+.prow.rem { --pc: #9a86f4; } .prow.plan { --pc: #f4a640; }
+.pck svg { width: 28px; height: 28px; border: 2.5px solid color-mix(in srgb, var(--pc, #9a86f4) 70%, var(--ink) 10%); background: light-dark(#fff, rgb(255 255 255 / .1)); }
+.prow.rem.done .pck svg { background: #9a86f4; border-color: #9a86f4; }
+.pn .pxp { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 99px; font-style: normal; font-size: 11px; font-weight: 900; vertical-align: 2px; background: light-dark(#fff1d1, rgb(255 181 71 / .2)); color: light-dark(#b8740c, #ffd27a); text-decoration: none; }
+.prow.done .pn .pxp { opacity: .6; }
+
+/* page tab bars (Plan, Goals, Journal): selected tab in the page's own colours */
+#v-cal { --sa1: #5b8cff; --sa2: #9a86f4; }
+#v-goals { --sa1: #2fbf8a; --sa2: #4fb3e8; }
+#v-journal { --sa1: #f4a640; --sa2: #ec6fb3; }
+.seg.calseg { background: light-dark(rgb(255 255 255 / .7), rgb(255 255 255 / .08)); border: 1px solid light-dark(#ebe4f2, rgb(255 255 255 / .1)); box-shadow: var(--sh); padding: 5px; }
+.seg.calseg span { color: light-dark(#6d6680, #c9c2dc); font-size: 16px; min-height: 46px; transition: background .2s, color .2s; }
+.seg.calseg input:checked + span { background: linear-gradient(135deg, var(--sa1), var(--sa2)); color: #fff; box-shadow: 0 6px 14px -6px var(--sa1); }
+.seg.calseg input:focus-visible + span { outline: 2px solid var(--sa1); outline-offset: 2px; }
+
+/* Today: category sections without the outer box, tiles float on the sky */
+.catpanel { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; margin-top: 26px; border-radius: 0; }
+.questzone .catpanel { margin-top: 24px; }
+.catpanel { --base: light-dark(rgb(255 255 255 / .95), rgb(50 44 78 / .95)); }
+.catpanel .tile { box-shadow: var(--sh); }
+.cathead { margin: 0 2px 10px; }
+.cathead b { font-size: 19px; text-shadow: light-dark(0 1px 8px rgb(255 255 255 / .8), 0 1px 8px rgb(0 0 0 / .4)); }
+.cathead .cdot { width: 34px; height: 34px; border-radius: 11px; box-shadow: 0 4px 10px -4px var(--c); }
+.cathead .ccount { color: var(--ink); background: light-dark(rgb(255 255 255 / .8), rgb(255 255 255 / .1)); padding: 2px 10px; border-radius: 99px; font-size: 13px; }
+.catpanel .tile.addtile { background: light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .05)); }
+.seg.calseg { background: light-dark(rgb(255 255 255 / .94), rgb(50 44 78 / .95)); }
+
+/* simpler thought card */
+.thttl { margin: 0 0 12px; font-size: 20px; }
+.thcard textarea { min-height: 80px; }
+.kindchips { display: flex; gap: 8px; margin: 12px 0 14px; }
+.kindchips label { flex: 1; }
+.kindchips span { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 9px 6px; border-radius: 99px; font-size: 14px; }
+.kindchips em { font-size: 16px; }
+.kneg input:checked + span, .kneu input:checked + span, .kpos input:checked + span { transform: none; }
+/* simpler reminder */
+.remcard { background: var(--card); border: 1px solid light-dark(#ece6f6, #3d3757); padding: 14px 16px; }
+.remcard::before { display: none; }
+.remcard .remlbl { font-size: 12px; text-transform: none; letter-spacing: 0; font-weight: 800; color: var(--mute); }
+.remcard p { font-size: 16px; margin: 4px 0 6px; }
+.remcard .linkbtn { font-size: 13px; }
+
+/* profile + stats in one card */
+.profcard { padding-bottom: 14px; }
+.profstats { margin-top: 18px; padding-top: 14px; border-top: 1px solid light-dark(#efe8f4, rgb(255 255 255 / .08)); }
+.pslbl { margin: 0 0 10px; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+.profcard .rings { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.profcard .ring { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 6px; padding: 12px 6px 10px; border-radius: 18px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--c) 12%, var(--card2)); border: 1px solid color-mix(in srgb, var(--c) 22%, transparent); }
+.profcard .ring svg { width: 50px; height: 50px; }
+.profcard .ring .n { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.profcard .ring .lv { font-size: 19px; }
+.profcard .ring .s { font-size: 11px; }
+.profcard .ring > div { min-width: 0; width: 100%; }
+
+/* log presets */
+#fPresets { margin-bottom: 4px; }
+.prechips { display: flex; flex-wrap: wrap; gap: 8px; }
+.prechip { position: relative; display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid light-dark(#e6e0f0, #474063); background: var(--card2); color: var(--ink); border-radius: 99px; padding: 8px 13px 8px 9px; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.prechip em { font-style: normal; font-size: 11px; font-weight: 900; padding: 2px 6px; border-radius: 99px; background: light-dark(#fff1d1, rgb(255 181 71 / .2)); color: light-dark(#b8740c, #ffd27a); }
+.prechip.time em { background: light-dark(#e6ecff, rgb(91 140 255 / .2)); color: light-dark(#3b5fd0, #a9bfff); }
+.prechip.sel { border-color: #5b8cff; background: light-dark(#eef2ff, rgb(91 140 255 / .18)); }
+.prechip.did { opacity: .55; }
+.prechip.did::after { content: '✓'; margin-left: 2px; color: #2fbf8a; font-weight: 900; }
+.prechip i { font-style: normal; margin-left: 2px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; background: color-mix(in srgb, var(--mute) 25%, transparent); }
+.prehint { margin: 8px 0 6px; font-size: 12px; }
+
+/* You: number boxes stand out more */
+.num { background: linear-gradient(150deg, color-mix(in srgb, var(--c) 24%, var(--card)), color-mix(in srgb, var(--c) 8%, var(--card)) 80%); border-color: color-mix(in srgb, var(--c) 40%, transparent); }
+.num b, .num .v { color: light-dark(color-mix(in srgb, var(--c) 80%, #000), color-mix(in srgb, var(--c) 65%, #fff)); }
+.num span, .num small, .num .l { color: var(--ink); font-weight: 800; opacity: .85; }
+.num span { line-height: 1.25; font-size: 14px; display: block; margin-top: 2px; }
+
+/* goals as small rows inside the hero card, under "Your form" */
+.hgoals { margin-top: 14px; padding-top: 12px; border-top: 1px solid light-dark(rgb(0 0 0 / .06), rgb(255 255 255 / .08)); }
+.hgoals .hfhead { display: flex; align-items: center; justify-content: space-between; }
+.hgoals .linkbtn { padding: 0; font-size: 13px; }
+.gmini { display: grid; gap: 6px; margin-top: 8px; }
+.gm { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 4px 2px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.gmring { position: relative; width: 28px; height: 28px; }
+.gmring svg { width: 28px; height: 28px; transform: rotate(-90deg); }
+.gmring circle { fill: none; stroke-width: 5; } .gmring .b { stroke: color-mix(in srgb, var(--c) 22%, transparent); } .gmring .f { stroke: var(--c); stroke-linecap: round; }
+.gmring i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 900; color: var(--c); }
+.gm b { font-size: 14px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm small { font-size: 13px; font-weight: 800; color: var(--mute); }
+.gm.done b { color: var(--mute); }
+.gmnone { margin: 6px 0 0; font-size: 14px; } .gmnone .linkbtn { padding: 0; }
+.hgoals { grid-column: 1 / -1; }
+.hgoals .gmini { background: none; box-shadow: none; border: 0; padding: 0; width: 100%; }
+.hgoals .gm { width: 100%; background: none; box-shadow: none; border-radius: 0; min-height: 0; }
+
+#fPresets { margin: 2px 0 10px; }
+.prechip { padding: 7px 12px 7px 8px; font-size: 13px; }
+/* goals in hero: compact like the form rows */
+.hgoals { margin-top: 12px; padding-top: 10px; }
+.hgoals .gmini { gap: 0; margin-top: 4px; }
+.hgoals .gm { min-height: 0; height: 28px; padding: 0; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; }
+.hgoals .gmring, .hgoals .gmring svg { width: 18px; height: 18px; }
+.hgoals .gmring circle { stroke-width: 6; }
+.hgoals .gm b { font-size: 13px; font-weight: 800; }
+.hgoals .gm small { font-size: 12px; }
+.hgoals { margin-top: 8px; } .hgoals .hfhead { margin-bottom: 2px; }
+
+/* daily check-in: set apart from the quests */
+.checkhd { display: flex; align-items: center; gap: 10px; margin: 40px 2px 10px; }
+.checkhd .ckic { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(135deg, #ec6fb3, #9a86f4); box-shadow: 0 4px 10px -4px #ec6fb3; }
+.checkhd .ckic svg { width: 18px; height: 18px; fill: #fff; }
+.checkhd b { font-size: 19px; font-weight: 900; text-shadow: light-dark(0 1px 8px rgb(255 255 255 / .8), 0 1px 8px rgb(0 0 0 / .4)); }
+.checkhd .linkbtn { margin-left: auto; padding: 0; color: light-dark(#c24a8c, #f59ccc); }
+.moodcard { margin-top: 0; padding: 18px 16px 16px; border-radius: 28px; }
+.moodcard .mdq { margin: 0 0 14px; text-align: center; font-size: 20px; }
+.moodcard .moods { gap: 0; margin-bottom: 14px; }
+.moodcard .moods button { background: none !important; border: 0 !important; box-shadow: none; padding: 4px 0; gap: 6px; font-size: 12px; transform: none; }
+.moodcard .moods svg { width: 46px; height: 46px; border-radius: 50%; transition: transform .2s, box-shadow .2s; }
+.moodcard .moods button[aria-pressed=true] { transform: none; color: light-dark(color-mix(in srgb, var(--m) 75%, #000), color-mix(in srgb, var(--m) 55%, #fff)); }
+.moodcard .moods button[aria-pressed=true] svg { transform: scale(1.18); box-shadow: 0 0 0 3px var(--card), 0 0 0 6px var(--m), 0 8px 18px -6px var(--m); }
+.moodcard .moods:has([aria-pressed=true]) button:not([aria-pressed=true]) svg { opacity: .55; }
+.moodcard textarea { border-radius: 18px; border: 0; background: light-dark(rgb(255 255 255 / .8), rgb(255 255 255 / .07)); padding: 12px 14px; min-height: 64px; }
+
+/* reminders: heading on the sky, set apart from the hero */
+.schhd { margin-top: 34px; }
+.schhd .ckic { background: linear-gradient(135deg, #9a86f4, #6f8cff); box-shadow: 0 4px 10px -4px #6f8cff; }
+.schhd .ckic svg { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.schhd .schct { font-size: 13px; font-weight: 800; color: var(--ink); background: light-dark(rgb(255 255 255 / .8), rgb(255 255 255 / .1)); padding: 2px 10px; border-radius: 99px; }
+.schhd .linkbtn { color: light-dark(#6a58cf, #b4a6ff); }
+.sched { margin-top: 0; border-radius: 24px; padding: 4px 14px; }
+.sched .prow:first-child { border-top: 0; }
+.bg .cl { overflow: visible; }

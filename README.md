@@ -3,7 +3,7 @@
 A gamified daily life app. Habits are quests that earn XP, your profile picture sits in a daily progress ring, and its frame upgrades from bronze to diamond as you level up.
 
 ## Pages
-- **Today:** your picture in the daily ring, quests split into Training, Food, School & work, Creativity and Rest, a mood check-in, "form" bars that drop if you skip days, and your goals
+- **Today:** your picture in the daily ring, quests split into Training, Food, School & work, Creativity, Social and Wellness, a mood check-in, "form" bars that drop if you skip days, and your goals
 - **Plan:** three tabs. **Calendar:** a Calendar of one-day "calendar quests" (they show up under Reminders, +5 XP when done). **Reminders:** for repeating things like a pill (tick off for +5 XP, notifications while the app is open). **To-do:** your own lists (groceries, uni…) to tick off, no XP
 - **Goals:** bigger targets, linked to a quest or counted by you, with XP rewards
 - **Journal:** mood and notes per day, separate from XP

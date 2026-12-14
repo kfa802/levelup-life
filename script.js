@@ -9,7 +9,7 @@ const STATS = {
   int: { n: 'School & work', c: '#5b8cff', ic: '<path d="M1 3h6v10H1zM9 3h6v10H9z"/>' },
   art: { n: 'Creativity',    c: '#ec6fb3', ic: '<path d="M11 1l4 4-9 9H2v-4zM2 15h12v-1.5H2z"/>' },
   soc: { n: 'Social',        c: '#1fb5c4', ic: '<circle cx="5" cy="4.5" r="2.5"/><circle cx="11.5" cy="5.5" r="2"/><path d="M0 14a5 5 0 0 1 10 0zM8.5 14a4 4 0 0 1 7.5-1v1z"/>' },
-  spi: { n: 'Rest',          c: '#9a86f4', ic: '<path d="M10 1a7 7 0 1 0 5 11A6 6 0 0 1 10 1z"/>' }
+  spi: { n: 'Wellness',      c: '#9a86f4', ic: '<path d="M10 1a7 7 0 1 0 5 11A6 6 0 0 1 10 1z"/>' }
 };
 const CATS = Object.keys(STATS);
 const zero = () => Object.fromEntries(CATS.map(k => [k, 0]));
@@ -85,7 +85,7 @@ const BADGES = [
   { id: 'int10',    n: 'Bookworm',      d: '10 school & work quests', c: STATS.int.c, ic: STATS.int.ic, need: 10,   val: s => s.by.int },
   { id: 'art10',    n: 'Maker',         d: '10 creative quests',      c: STATS.art.c, ic: STATS.art.ic, need: 10,   val: s => s.by.art },
   { id: 'soc7',     n: 'Social butterfly', d: '7 social quests',      c: STATS.soc.c, ic: STATS.soc.ic, need: 7,    val: s => s.by.soc },
-  { id: 'spi7',     n: 'Dreamer',       d: '7 rest quests',           c: STATS.spi.c, ic: STATS.spi.ic, need: 7,    val: s => s.by.spi },
+  { id: 'spi7',     n: 'Zen mode',      d: '7 wellness quests',          c: STATS.spi.c, ic: STATS.spi.ic, need: 7,    val: s => s.by.spi },
   { id: 'goal1',    n: 'Goal getter',   d: 'Reach a goal',            c: '#2fbf8a', ic: IC.star,        need: 1,    val: s => s.goals },
   { id: 'diary7',   n: 'Dear diary',    d: 'Check in 7 days',         c: '#f4b740', ic: IC.pen,         need: 7,    val: s => s.checkins },
   { id: 'lvl5',     n: 'Adventurer',    d: 'Reach level 5',           c: '#5b8cff', ic: IC.shield,      need: 5,    val: s => s.level },
@@ -350,22 +350,22 @@ function renderToday() {
   $('goalsAll').hidden = order.length <= SHOW; $('goalsAll').textContent = `See all ${order.length} ›`;
   $('gstrip').innerHTML = order.slice(0, SHOW).map(g => {
     const p = Math.min(gProg(g), g.target), pc = Math.round(100 * p / g.target), done = gDone(g);
-    return `<button class="gc ${done ? 'done' : ''}" data-go="goals" style="--c:${STATS[g.cat].c}" aria-label="${esc(g.name)}: ${p} of ${g.target}"><div class="gring"><svg viewBox="0 0 76 76"><circle class="b" cx="38" cy="38" r="32" pathLength="100"/>${pc ? `<circle class="f" cx="38" cy="38" r="32" pathLength="100" style="stroke-dasharray:${pc} 100"/>` : ''}</svg><span>${done ? '✓' : pc + '%'}</span></div><b>${esc(g.name)}</b><small>${p} / ${g.target}</small></button>`;
-  }).join('') || '<p class="empty muted">No goals yet. <button class="linkbtn" data-go="goals">Add one ›</button></p>';
+    return `<button class="gm ${done ? 'done' : ''}" data-go="goals" style="--c:${STATS[g.cat].c}" aria-label="${esc(g.name)}: ${p} of ${g.target}"><span class="gmring"><svg viewBox="0 0 36 36"><circle class="b" cx="18" cy="18" r="14" pathLength="100"/>${pc ? `<circle class="f" cx="18" cy="18" r="14" pathLength="100" style="stroke-dasharray:${pc} 100"/>` : ''}</svg>${done ? '<i>✓</i>' : ''}</span><b>${esc(g.name)}</b><small>${p}/${g.target}</small></button>`;
+  }).join('') || '<p class="gmnone muted">No goals yet. <button class="linkbtn" data-go="goals">Add one ›</button></p>';
 }
 
 // today's plan: reminders (purple) and calendar items (gold) in one slim timeline card, +5 XP each when ticked
 function renderSched() {
   const t = today(), day = getDay(t), now = nowHM();
   const rows = [
-    ...remsOn(t).map(e => ({ time: e.time || '', name: e.name, done: !!(day.ev || {})[e.id], attr: `data-evt="${esc(e.id)}"`, kind: 'rem' })),
-    ...specialsOn(t).filter(e => e.src !== 'log').map(e => ({ time: e.time || '', name: e.name, done: spDone(e, day), attr: `data-sp="${esc(e.id)}" data-sptile="${esc(e.id)}"`, kind: 'plan' }))
+    ...remsOn(t).map(e => ({ time: e.time || '', name: e.name, done: !!(day.ev || {})[e.id], attr: `data-evt="${esc(e.id)}"`, kind: 'rem', xp: PLAN_XP })),
+    ...specialsOn(t).filter(e => e.src !== 'log').map(e => ({ time: e.time || '', name: e.name, done: spDone(e, day), attr: `data-sp="${esc(e.id)}" data-sptile="${esc(e.id)}"`, kind: 'plan', xp: PLAN_XP }))
   ].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
-  const head = `<div class="ph"><span class="phbell"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><b>Reminders</b>${rows.length ? `<span class="muted">· ${rows.filter(r => r.done).length}/${rows.length}</span>` : ''}<button class="linkbtn" data-plan="${rows.some(r => r.kind === 'plan') ? 'cal' : 'rem'}">Edit ›</button></div>`;
-  $('sched').innerHTML = head + (rows.map(r => {
+  $('schedHead').innerHTML = `<span class="ckic"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><b>Reminders</b>${rows.length ? `<span class="schct">${rows.filter(r => r.done).length}/${rows.length}</span>` : ''}<button class="linkbtn" data-plan="${rows.some(r => r.kind === 'plan') ? 'cal' : 'rem'}">Edit ›</button>`;
+  $('sched').innerHTML = (rows.map(r => {
     const due = !r.done && r.time && r.time <= now;
     return `<div class="prow ${r.kind} ${r.done ? 'done' : ''} ${due ? 'due' : ''}"><span class="pt">${r.time ? esc(r.time) : 'Today'}</span><span class="pd"></span>
-      <span class="pn">${esc(r.name)}${r.xp ? `<em>+${r.xp}</em>` : ''}</span>
+      <span class="pn">${esc(r.name)}${r.xp ? `<em class="pxp">+${r.xp} XP</em>` : ''}</span>
       <button class="pck" ${r.attr} aria-pressed="${r.done}" aria-label="${r.done ? 'Undo' : 'Done'}: ${esc(r.name)}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>`;
   }).join('') || `<p class="pempty">Nothing planned today. <button class="linkbtn" data-plan="rem">Add a reminder</button></p>`);
 }
@@ -587,7 +587,11 @@ function reframe(d, id) {
   $('popRe').value = x.re || ''; $('tsheet').hidden = false; setTimeout(() => $('popRe').focus(), 50);
   $('popSave').onclick = () => { const re = $('popRe').value.trim(); dayList(d, 'th', l => l.map(y => y.id === id ? { ...y, re } : y)); $('tsheet').hidden = true; SFX.soft(); };
 }
-let ntCur = null;
+let ntCur = null, ntStart = '';
+// ask before closing a note with unsaved writing
+const noteSnap = () => $('nsHead').value.trim() + '\u0000' + $('nsEd').innerHTML.trim();
+const noteDirty = () => !$('nsheet').hidden && noteSnap() !== ntStart && ($('nsHead').value.trim() || $('nsEd').innerText.trim());
+function closeNote() { if (noteDirty() && !confirm('Close without saving? What you wrote will be lost.')) return false; $('nsheet').hidden = true; return true; }
 // notes keep a little formatting: bold, italic, underline, headings and lists. Everything else is stripped.
 const NOTE_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'BR', 'DIV', 'P', 'H3']);
 function cleanHTML(html) {
@@ -607,10 +611,11 @@ function openNote(key) {
   const x = key ? (getDay(d).nt || []).find(y => y.id === id) : null;
   $('nsTitle').textContent = x ? 'Edit note' : 'New note'; $('nsHead').value = x ? x.title || '' : '';
   $('nsEd').innerHTML = x ? noteHTML(x) : ''; $('nsDel').hidden = !x;
+  ntStart = noteSnap();
   $('nsheet').hidden = false; setTimeout(() => (x ? $('nsEd') : $('nsHead')).focus(), 50); syncTools();
 }
 $('ntNew').onclick = () => openNote();
-document.querySelector('.moodcard [data-go=journal]').addEventListener('click', () => setRadio('jView', 'mood'));
+document.querySelector('.checkhd [data-go=journal]').addEventListener('click', () => setRadio('jView', 'mood'));
 // formatting bar (mousedown keeps the text selection in the note)
 $('ntools').addEventListener('mousedown', e => e.preventDefault());
 $('ntools').addEventListener('click', e => {
@@ -637,7 +642,9 @@ $('nsSave').onclick = () => {
   $('nsheet').hidden = true; SFX.soft(); toast('Note saved.');
 };
 $('nsDel').onclick = () => { if (!ntCur || !confirm('Delete this note?')) return; const [d, id] = ntCur.split('|'); dayList(d, 'nt', l => l.filter(y => y.id !== id)); $('nsheet').hidden = true; toast('Note deleted.'); };
-$('nsheet').addEventListener('click', e => { if (e.target === $('nsheet')) $('nsheet').hidden = true; });
+$('nsheet').addEventListener('click', e => {
+  if (e.target === $('nsheet') || e.target.closest('[data-close]')) { e.stopPropagation(); closeNote(); }
+}, true);
 document.addEventListener('click', e => {
   let b = e.target.closest('[data-thdel]');
   if (b) { const [d, id] = b.dataset.thdel.split('|'); if (confirm('Delete this thought?')) dayList(d, 'th', l => l.filter(x => x.id !== id)); return; }
@@ -1074,10 +1081,19 @@ function render() { applyTheme(); renderToday(); renderCal(); renderGoals(); ren
    TABS
    ===================================================== */
 const TABS = ['today', 'cal', 'goals', 'journal', 'you'];
+// coming back to a page starts on its first tab (and the calendar on today)
+function resetView(t) {
+  try {
+    if (t === 'cal') { setRadio('calView', 'cal'); calMonth = today().slice(0, 7); calSel = today(); renderCal(); }
+    if (t === 'journal') { setRadio('jView', 'mood'); renderJournal(); }
+    if (t === 'goals') { setRadio('gView', 'goals'); fDate = today(); bView = 'weight'; renderGoals(); }
+  } catch (e) {}
+}
 let depth = 0;   // how many in-app pages deep we are, so Back knows where to go
-function showTab(t, push = true) {
+function showTab(t, push = true, keep = false) {
   if (!TABS.includes(t)) t = 'today';
   if (push && t !== tab) { history.pushState(null, '', '#' + t); depth++; }
+  if (t !== tab && !keep) resetView(t);
   tab = t;
   for (const v of TABS) $('v-' + v).hidden = v !== t;
   document.querySelectorAll('.tabs button').forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -1514,7 +1530,7 @@ $('rform').addEventListener('submit', e => {
 $('rDel').onclick = () => { setRems(rms().filter(x => x.id !== rId)); closeRem(); toast('Reminder deleted.'); };
 document.querySelectorAll('input[name=calView]').forEach(x => x.addEventListener('change', renderCal));
 // "Edit ›" on Today's reminders opens Plan on the Reminders side
-document.addEventListener('click', e => { const b = e.target.closest('[data-plan]'); if (!b) return; setRadio('calView', b.dataset.plan); showTab('cal'); renderCal(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-plan]'); if (!b) return; setRadio('calView', b.dataset.plan); showTab('cal', true, true); renderCal(); });
 
 const notifState = () => ('Notification' in window) ? Notification.permission : 'unsupported';
 // only shown when something's wrong; otherwise permission is asked the first time you save with "Notify me" on
@@ -1620,16 +1636,42 @@ function openLogEdit(id) {   // edit or delete a one-off log straight from its t
   const e = evs().find(x => x.id === id); if (!e) return;
   openSheet(-1, true, 'once', e.cat); editLog = id;
   $('sheetTitle').textContent = 'Edit log'; $('fName').value = e.name; $('fTime').value = e.time || '';
-  logMin = e.mins || e.xp || 30; syncXpPrev(); $('fDoneRow').hidden = true; $('fDel').hidden = false;
+  logMin = e.mins || e.xp || 30; syncXpPrev(); $('fDoneRow').hidden = true; $('fDel').hidden = false; renderPresets();
 }
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-logedit]'); if (b) { ev.stopPropagation(); openLogEdit(b.dataset.logedit); } });
+
+/* quick logs: one tap for small everyday things, +5 XP */
+const QUICK_XP = 5;
+const PRESETS = {   // only small everyday things that you just tick off (+5 XP each)
+  str: [],
+  vit: ['Drank enough water', 'Took vitamins', 'Ate fruit or veggies'],
+  int: ['Emails & admin', 'Tidied my desk'],
+  art: [],
+  soc: ['Called a friend', 'Texted someone back'],
+  spi: ['Brushed teeth (morning)', 'Brushed teeth (night)', 'Skin care', 'Shower', 'Bath']
+};
+function renderPresets() {
+  const once = sheetFromToday && radio('fFreq') === 'once' && !editLog, cat = radio('fStat') || 'spi', list = PRESETS[cat] || [];
+  $('fPresets').hidden = !once || !list.length; if ($('fPresets').hidden) return;
+  const done = new Set(logsOn(viewDate).filter(e => e.cat === cat).map(e => e.name.toLowerCase()));
+  $('fPresets').innerHTML = `<div class="prechips">${list.filter(n => !done.has(n.toLowerCase())).map(n => `<button type="button" class="prechip" data-pre="${esc(n)}"><em>+${QUICK_XP}</em>${esc(n)}</button>`).join('')}</div>`;
+  if (!$('fPresets').querySelector('.prechip')) $('fPresets').hidden = true;
+}
+function quickLog(name, cat, xp) {
+  const ev = { id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), src: 'log', name, date: viewDate, time: '', cat, mins: 0, xp, remind: false, note: '' };
+  setEvents([...evs().map(x => ({ ...x })), ev]); closeSheet();
+  setTimeout(() => { const b = document.querySelector(`[data-sp="${ev.id}"]`); if (b) b.click(); }, 50);
+}
+$('fPresets').addEventListener('click', e => { const b = e.target.closest('[data-pre]'); if (b) quickLog(b.dataset.pre, radio('fStat'), QUICK_XP); });
+$('fStat').addEventListener('change', renderPresets);
+
 function syncFreq() {
   const once = sheetFromToday && radio('fFreq') === 'once';
   $('fTypeWrap').hidden = once; $('fDoneRow').hidden = !once;
   $('fFreqHelp').textContent = once ? `Only on ${viewDate === today() ? 'today' : fmtDay(viewDate, { weekday: 'long', day: 'numeric', month: 'short' })}. It won’t come back tomorrow.` : 'Shows up on Today every day. Manage these under You → Your quests.';
   $('fMinRow').hidden = !once; $('fXpRow').hidden = once;
   $('fXp').innerHTML = XP_STEPS.map(x => `<label><input type="radio" name="fXp" value="${x}"><span>+${x}</span></label>`).join('');
-  setRadio('fXp', 10); logMin = 30; syncXpPrev();
+  setRadio('fXp', 10); logMin = 30; syncXpPrev(); renderPresets();
 }
 document.querySelectorAll('input[name=fFreq]').forEach(r => r.addEventListener('change', syncFreq));
 function syncXpPrev() {
@@ -1651,6 +1693,7 @@ function openSheet(i, fromToday = false, freq = 'daily', cat) {
   target = h.type === 'check' ? 8 : h.target; syncType();
   $('fName').placeholder = sheetFromToday ? 'What did you do?' : 'e.g. Stretch';
   $('fDel').hidden = i < 0; $('sheet').hidden = false; setTimeout(() => $('fName').focus(), 50);
+  renderPresets();
 }
 const closeSheet = () => { $('sheet').hidden = true; };
 $('hlist').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) openSheet(+b.dataset.edit); });
@@ -1741,6 +1784,7 @@ $('goals').addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!$('amenu').hidden) { closeMenu(); return; }
+  if (!$('nsheet').hidden) { closeNote(); return; }
   for (const id of ['lsheet', 'sheet', 'esheet', 'rsheet', 'gsheet', 'jsheet', 'dsheet', 'psheet', 'wsheet', 'tsheet', 'nsheet', 'thlsheet', 'bsheet', 'scsheet', 'fsheet', 'fgsheet']) if (!$(id).hidden) { $(id).hidden = true; return; }
   if (!$('modal').hidden) $('mOk').click();
 });

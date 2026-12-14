@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fbf6f0">
 <title>Level Up Life</title>
-<meta name="claude:search" content="A warm, gamified daily life app: log habits as quests in training, food, school and work, creativity, social life and rest, with minutes that scale XP, a daily ring around your profile picture, whose frame upgrades from bronze to diamond as you level up, a calendar of special day quests, separate repeating reminders, personal goals, and a mood journal. Pages for Today, Plan, Goals, Journal and You. Similar to Habitica, Finch or Daylio.">
+<meta name="claude:search" content="A warm, gamified daily life app: log habits as quests in training, food, school and work, creativity, social life and wellness, with minutes that scale XP, a daily ring around your profile picture, whose frame upgrades from bronze to diamond as you level up, a calendar of special day quests, separate repeating reminders, personal goals, and a mood journal. Pages for Today, Plan, Goals, Journal and You. Similar to Habitica, Finch or Daylio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Baloo+2:wght@800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -22,7 +22,7 @@
   </defs></svg>
   <div class="sun"></div>
   <div class="stars"></div>
-  <svg class="cl c1" viewBox="0 0 200 90"><use href="#cloud"/></svg><svg class="cl c2" viewBox="0 0 200 90"><use href="#cloud"/></svg><svg class="cl c3" viewBox="0 0 200 90"><use href="#cloud"/></svg><svg class="cl c4" viewBox="0 0 200 90"><use href="#cloud"/></svg><svg class="cl c5" viewBox="0 0 200 90"><use href="#cloud"/></svg><svg class="cl c6" viewBox="0 0 200 90"><use href="#cloud"/></svg><svg class="cl c7" viewBox="0 0 200 90"><use href="#cloud"/></svg>
+  <svg class="cl c1" viewBox="0 -12 200 102"><use href="#cloud"/></svg><svg class="cl c2" viewBox="0 -12 200 102"><use href="#cloud"/></svg><svg class="cl c3" viewBox="0 -12 200 102"><use href="#cloud"/></svg><svg class="cl c4" viewBox="0 -12 200 102"><use href="#cloud"/></svg><svg class="cl c5" viewBox="0 -12 200 102"><use href="#cloud"/></svg><svg class="cl c6" viewBox="0 -12 200 102"><use href="#cloud"/></svg><svg class="cl c7" viewBox="0 -12 200 102"><use href="#cloud"/></svg>
 </div>
 <div class="app">
 
@@ -76,9 +76,14 @@
         <div class="hfhead"><b>Your form</b><span>Last 2 weeks · drops if you skip</span></div>
         <div id="form"></div>
       </div>
+      <div class="hgoals">
+        <div class="hfhead"><b>Goals</b><button class="linkbtn" data-go="goals" id="goalsAll" hidden>See all ›</button></div>
+        <div class="gmini" id="gstrip"></div>
+      </div>
     </div>
 
     <!-- reminders: repeating things like a pill. Tick them off for +5 XP -->
+    <div class="checkhd schhd" id="schedHead"></div>
     <div class="sched" id="sched"></div>
 
     <!-- the main event: today's quest log. Everything quest-related lives inside this zone -->
@@ -95,16 +100,13 @@
     </section>
 
     <!-- mood check-in (separate from XP) -->
-    <div class="card moodcard panel">
-      <div class="cardhead"><h2>How’s today?</h2><button class="linkbtn" data-go="journal">Journal ›</button></div>
+    <div class="checkhd"><span class="ckic"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><b>Daily check-in</b><button class="linkbtn" data-go="journal">Journal ›</button></div>
+    <div class="card moodcard">
+      <h2 class="mdq">How’s today?</h2>
       <div class="moods" id="moodPick"></div>
-      <textarea id="note" rows="2" maxlength="600" placeholder="A few words about today (only you see this)"></textarea>
+      <textarea id="note" rows="2" maxlength="600" placeholder="Add a note about your day… (only you see this)"></textarea>
     </div>
 
-    <div class="card panel goalcard">
-      <div class="cardhead"><h2>Goals</h2><button class="linkbtn" data-go="goals" id="goalsAll" hidden>See all ›</button></div>
-      <div class="gcircles" id="gstrip"></div>
-    </div>
   </section>
 
   <!-- =================== CALENDAR + REMINDERS =================== -->
@@ -228,10 +230,9 @@
     <!-- ===== THOUGHTS: thought log, reminders, feel-better tools ===== -->
     <div id="jThPane" hidden>
       <div class="card thcard">
-        <div class="thhead"><span class="thic"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-1-9.9A6 6 0 0 1 17.6 7 4.5 4.5 0 0 1 17 16H9l-3 3z"/></svg></span><div><h2>Write down a thought</h2><p>Getting it out of your head can help.</p></div></div>
+        <h2 class="thttl">Write down a thought</h2>
         <textarea id="thText" rows="3" maxlength="400" placeholder="What’s on your mind?"></textarea>
-        <p class="jsub">What kind of thought is it?</p>
-        <div class="kindchips" id="thKind">
+        <div class="kindchips" id="thKind" role="radiogroup" aria-label="What kind of thought is it?">
           <label class="kneg"><input type="radio" name="thKind" value="neg" checked><span><em>🌧️</em>Negative</span></label>
           <label class="kneu"><input type="radio" name="thKind" value="neu"><span><em>☁️</em>Neutral</span></label>
           <label class="kpos"><input type="radio" name="thKind" value="pos"><span><em>☀️</em>Positive</span></label>
@@ -239,8 +240,7 @@
         <button class="thbtn" id="thSave">Save thought</button>
       </div>
       <div class="card remcard" id="remCard">
-        <span class="remq" aria-hidden="true">“</span>
-        <span class="remlbl">A gentle reminder</span>
+        <span class="remlbl">Reminder</span>
         <p id="remText"></p>
         <button class="linkbtn" id="remNext">Another one ›</button>
       </div>
@@ -283,19 +283,22 @@
       <button class="hdrav" data-acct aria-label="Account menu" aria-haspopup="menu"></button>
       <p>Your levels, stats, badges and settings.</p>
     </header>
-    <div class="card youhead">
-      <button class="yav" id="yav" aria-label="Edit profile"></button>
-      <div>
-        <h2 id="yname">Hero</h2>
-        <p class="muted" id="ytier"></p>
-        <div class="ystreak" id="ystreak"></div>
-        <div class="xpbar"><i id="yxp"></i></div>
-        <button class="editprof" id="editProfile"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>Edit profile</button>
+    <div class="card profcard">
+      <div class="youhead">
+        <button class="yav" id="yav" aria-label="Edit profile"></button>
+        <div>
+          <h2 id="yname">Hero</h2>
+          <p class="muted" id="ytier"></p>
+          <div class="ystreak" id="ystreak"></div>
+          <div class="xpbar"><i id="yxp"></i></div>
+          <button class="editprof" id="editProfile"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>Edit profile</button>
+        </div>
+      </div>
+      <div class="profstats">
+        <p class="pslbl">Your stats</p>
+        <div class="rings" id="rings"></div>
       </div>
     </div>
-
-    <div class="sechd" style="--h1:#ff7f5c;--h2:#ffb547"><span class="shic"><svg viewBox="0 0 24 24"><path d="M5 19v-6M12 19V5M19 19v-9"/></svg></span><h2>Your stats</h2></div>
-    <div class="rings" id="rings"></div>
     <div class="card weekcard">
       <div class="cardhead"><h2>XP this week</h2><span class="pilltag" id="weekTotal"></span></div>
       <div class="week" id="week"></div>
@@ -571,6 +574,7 @@
       <p class="muted small" id="fFreqHelp"></p>
     </div>
     <label class="srow plain" for="fDone" id="fDoneRow" hidden><span>Already done? <small class="muted">Get the XP right away</small></span><input type="checkbox" id="fDone" class="switch"></label>
+    <div id="fPresets" hidden></div>
     <label class="lbl" for="fName">Name</label>
     <input id="fName" maxlength="40" placeholder="e.g. Stretch" required>
     <span class="lbl">Category</span>
