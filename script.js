@@ -1480,8 +1480,9 @@ window.addEventListener('lu-user', e => {
     let greet1 = !was && !firstAuth; const nm = user.name || (user.email || '').split('@')[0];   // say hello once, only right after pressing sign in
     window.LUCloud.watch(user.uid, data => {
       if (upT) return;   // you have changes that are not uploaded yet: they win
-      if (!data) {       // brand new account: take what is on this device with you
-        if ((hero.name || 'Hero') === 'Hero' && nm) hero = { ...hero, name: nm.split(' ')[0].slice(0, 18) };
+      if (!data) {       // brand new account: a clean slate (no demo, nothing from this device), only your name and look carry over
+        const name = (hero.name && hero.name !== 'Hero' ? hero.name : (nm || 'Hero').split(' ')[0]).slice(0, 18);
+        readState({ hero: { name, theme: hero.theme, sound: hero.sound, demoOff: true } });
         saveLocal(false); upload_(); render();
         if (greet1) toast(`Welcome, ${hero.name}! Your account is ready.`); greet1 = false;
         return;
