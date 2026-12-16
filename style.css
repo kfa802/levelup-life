@@ -1688,3 +1688,38 @@ body.authwait::after { content: ""; position: fixed; left: 50%; top: 50%; width:
 /* installed on a phone: more breathing room under the clock/notch */
 .app { padding-top: calc(env(safe-area-inset-top) + 8px); }
 @media (display-mode: standalone) { .app { padding-top: calc(env(safe-area-inset-top) + 22px); } }
+.srow.danger-row > span:first-child { color: light-dark(#c2402f, #ff9a85); }
+
+/* ===== hero card on phones: avatar + name side by side, progress full width ===== */
+@media (max-width: 560px) {
+  .herocard { position: relative; grid-template-columns: 104px minmax(0, 1fr); gap: 0 14px; align-items: start; padding: 16px; }
+  .herocard .dring { width: 104px; height: 104px; }
+  .herocard .rsvg { width: 104px; height: 104px; }
+  .herocard .rsvg circle { stroke-width: 12; }
+  .herocard .heroin { inset: 15px; border-width: 4px; }
+  .herocard #initials { font-size: 30px; }
+  .herocard .lvbadge { min-width: 30px; height: 30px; font-size: 13px; right: 0; top: 2px; border-width: 2px; }
+  .herocard .dpct { font-size: 12px; padding: 1px 8px; bottom: -4px; }
+  .herocard .hinfo { display: contents; }
+  .herocard .hrowtop { grid-column: 2; display: block; padding-right: 56px; padding-top: 4px; }
+  .herocard .clockbox { position: absolute; top: 14px; right: 14px; width: 52px; height: 52px; margin: 0; }
+  .herocard .clockbox .clk b { font-size: 11px; } .herocard .clockbox .clk small { font-size: 9px; }
+  .herocard .tagrow { margin-bottom: 4px; }
+  .herocard .lvtag { font-size: 12px; padding: 2px 9px; margin: 0; }
+  .herocard .hinfo h1 { font-size: 24px; line-height: 1.1; margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .herocard .ttl { margin: 2px 0 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .herocard .flame.hstreak { grid-column: 2; justify-self: start; margin: 8px 0 0; padding: 4px 11px 4px 8px; }
+  .herocard .flame.hstreak svg { width: 16px; height: 16px; }
+  .herocard .flame.hstreak b { font-size: 14px; } .herocard .flame.hstreak span { font-size: 12.5px; }
+  .herocard .xpbar { grid-column: 1 / -1; margin-top: 16px; height: 12px; }
+  .herocard .xptxt { grid-column: 1 / -1; margin-top: 6px; font-size: 12.5px; }
+  .herocard .chestline { grid-column: 1 / -1; margin-top: 10px; padding: 8px 10px; border-radius: 14px; background: light-dark(rgb(255 255 255 / .5), rgb(255 255 255 / .06)); font-size: 13.5px; }
+  .herocard .chest-ic { width: 24px; height: 24px; }
+  .herocard .hform { grid-column: 1 / -1; margin-top: 14px; padding-top: 12px; }
+  .herocard .hfhead b { font-size: 15px; } .herocard .hfhead span { font-size: 12px; }
+  .herocard .frow { margin-bottom: 6px; font-size: 14px; }
+  .herocard .fbar { height: 10px; }
+}
+@media (max-width: 560px) { .herocard .frow { grid-template-columns: 120px minmax(0, 1fr) 52px; gap: 8px; } }
+@media (max-width: 380px) { .herocard .frow { grid-template-columns: 114px minmax(0, 1fr) 48px; font-size: 13px; } }
+@media (max-width: 380px) { .herocard .frow .fn { font-size: 13px; } .herocard .frow { grid-template-columns: 118px minmax(0, 1fr) 46px; gap: 6px; } }

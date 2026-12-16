@@ -1886,7 +1886,11 @@ renderClock();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 $('sound').addEventListener('change', e => { hero = { ...hero, sound: e.target.checked }; save('hero', hero); if (e.target.checked) SFX.tick(); });
 $('qrem').addEventListener('change', e => { hero = { ...hero, qrem: e.target.checked }; save('hero', hero); });
-$('fresh').onclick = () => { if (demo) startReal(); else toast('You’re already on your own progress.'); render(); };
+$('fresh').onclick = () => {   // clean slate: level 1, no logs, default quests; keeps your name, photo and look
+  if (!confirm('Start over from level 1?\n\nThis erases all your XP, logs, moods, notes, goals and plans' + (user ? ' on every device where you are logged in' : '') + '. It can’t be undone.')) return;
+  readState({ hero: { name: hero.name, photo: hero.photo, theme: hero.theme, sound: hero.sound, demoOff: true } });
+  saveLocal(false); if (user) upload_(); $('psheet').hidden = true; render(); showTab('today'); toast('Fresh start! Level 1, here you come.');
+};
 const restoreDefaults = () => { if (!confirm('Restore the default daily quests? Your own daily tasks will be replaced.')) return; lastDel = null; setHabits(DEF.map(h => ({ ...h }))); toast('Default quests restored.'); };
 $('reset').onclick = restoreDefaults; $('reset2').onclick = restoreDefaults;
 
