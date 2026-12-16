@@ -7,8 +7,10 @@
 <title>Level Up Life</title>
 <meta name="claude:search" content="A warm, gamified daily life app: log habits as quests in training, food, school and work, creativity, social life and wellness, with minutes that scale XP, a daily ring around your profile picture, whose frame upgrades from bronze to diamond as you level up, a calendar of special day quests, separate repeating reminders, personal goals, and a mood journal. Pages for Today, Plan, Goals, Journal and You. Similar to Habitica, Finch or Daylio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Baloo+2:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Baloo+2:wght@800&family=Archivo:wdth,wght@62..125,500..900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="sky.css">
+<script>try { const s = JSON.parse(localStorage.getItem('levelup-life') || '{}'); document.documentElement.dataset.skin = (s.hero && s.hero.skin) || 'sky'; } catch (e) { document.documentElement.dataset.skin = 'sky'; }</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -361,7 +363,13 @@
           <label><input type="radio" name="theme" value="light"><span>Day</span></label>
           <label><input type="radio" name="theme" value="dark"><span>Night</span></label>
         </div></div>
+      <div class="srow look"><span>Style<small class="muted">Try the new look, or go back</small></span>
+        <div class="seg mini two">
+          <label><input type="radio" name="skin" value="sky" checked><span>Sky</span></label>
+          <label><input type="radio" name="skin" value="classic"><span>Classic</span></label>
+        </div></div>
       <label class="srow" for="sound"><span>Sounds</span><input type="checkbox" id="sound" class="switch"></label>
+      <label class="srow" for="pushOn"><span>Phone notifications<small class="muted" id="pushHelp"></small></span><input type="checkbox" id="pushOn" class="switch"></label>
       <label class="srow" for="qrem"><span>Remind me of quest times too</span><input type="checkbox" id="qrem" class="switch"></label>
       <button class="srow danger-row" id="fresh"><span>Start over</span><span class="muted">Erase all progress</span></button>
       <button class="srow" id="reset"><span>Restore default quests</span></button>

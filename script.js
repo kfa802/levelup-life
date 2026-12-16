@@ -1171,7 +1171,7 @@ function renderYou() {
   $('badges').innerHTML = BADGES.map(b => { const has = got.has(b.id), v = Math.min(b.val(s), b.need); return `<div class="badge ${has ? '' : 'locked'}" style="--c:${has ? b.c : '#9a92a8'}">${medal(b)}<b>${b.n}</b><span>${b.d}</span>${has ? '' : `<div class="bp"><i style="width:${100 * v / b.need}%"></i></div>`}</div>`; }).join('');
   $('hlist').innerHTML = hab().map((h, i) => { const S = STATS[h.stat], what = h.type === 'count' ? `${h.target}× a day` : h.type === 'time' ? `${h.target} min${h.kinds && h.kinds.length ? ' · ' + h.kinds.slice(0, 3).map(esc).join('/') + (h.kinds.length > 3 ? '…' : '') : ''}` : 'Tick'; return `<li><button class="hrow" data-edit="${i}" style="--c:${S.c}"><div class="ic"><svg viewBox="0 0 16 16">${S.ic}</svg></div><div><div class="t">${esc(h.name)}</div><div class="m">${S.n} · ${what} · +${h.xp} XP${h.time ? ' · ' + esc(h.time) : ''}</div></div><span class="chev">›</span></button></li>`; }).join('');
   if (document.activeElement !== $('hname')) $('hname').value = hero.name || 'Hero';
-  setRadio('theme', hero.theme || 'time');
+  setRadio('theme', hero.theme || 'time'); setRadio('skin', hero.skin || 'sky'); renderPushRow();
   $('sound').checked = hero.sound !== false; $('qrem').checked = !!hero.qrem;
 }
 
@@ -1204,9 +1204,10 @@ function renderClock() {
 }
 function applyTheme() {
   const t = hero.theme || 'time', root = document.documentElement, mode = effectiveMode();
+  root.dataset.skin = hero.skin || 'sky';   // Sky (new) or Classic look
   if (t === 'auto') delete root.dataset.theme; else root.dataset.theme = mode;
   const dark = mode === 'dark';
-  document.querySelector('meta[name=theme-color]').content = dark ? '#141220' : '#fdf7f1';
+  document.querySelector('meta[name=theme-color]').content = (hero.skin || 'sky') === 'sky' ? (dark ? '#0a1828' : '#eef5fb') : (dark ? '#141220' : '#fdf7f1');
   document.querySelectorAll('.themebtn').forEach(b => { b.setAttribute('aria-label', dark ? 'Switch to day mode' : 'Switch to night mode'); b.classList.toggle('dark', dark); });
   const o = hero.themeOverride;
   $('lookHelp').textContent = t === 'time' ? (o && Date.now() < o.until ? `${o.mode === 'dark' ? 'Night' : 'Day'} until ${hhmm(o.until)}, then back to the clock` : `Day ${String(DAY_START).padStart(2, '0')}:00–${NIGHT_START}:00, night after`) : t === 'auto' ? 'Follows your device' : '';
@@ -1324,6 +1325,23 @@ function toast(msg, opts = {}) { $('tmsg').textContent = msg; $('tic').innerHTML
    ===================================================== */
 function status(s) { $('status').textContent = s; }
 function stateNow() { return { habits, goals: goalsList, events, rems, todos, days: demo ? {} : days, hero }; }
+/* what to notify about in the next 7 days, worked out here so the server only has to send it.
+   Each item: at (ms, your local time), k (unique key), title, body. */
+function pushQueue() {
+  const out = [], now = Date.now(), t = today();
+  const add = (d, time, k, title, body) => { const at = new Date(`${d}T${time}:00`).getTime(); if (at > now - 15 * 60e3) out.push({ at, k: k + d, title, body }); };
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(t, i), day = getDay(d);
+    for (const e of remsOn(d)) if (e.remind !== false && e.time && !(day.ev || {})[e.id]) add(d, e.time, 'r' + e.id, e.name, e.note || `It’s ${e.time}`);
+    for (const e of specialsOn(d)) if (e.remind !== false && e.time && !spDone(e, day)) add(d, e.time, 'e' + e.id, e.name, e.note || `It’s ${e.time}`);
+    if (hero.qrem) for (const h of hab()) if (h.time && prog(h, day) < 1) add(d, h.time, 'q' + h.id, `Quest: ${h.name}`, `+${h.xp} XP waiting`);
+    for (const e of evs()) {
+      if (!(e.dl || e.imp) || spDone(e, days[e.date])) continue; const n = daysBetween(d, e.date);
+      if (n >= 1 && n <= 7) add(d, '09:00', 'p' + e.id, `${e.imp ? '★ ' : ''}${e.name} ${n === 1 ? 'is tomorrow' : `in ${n} days`}`, `${e.dl ? 'Deadline' : 'Coming up'} on ${fmtDay(e.date, { weekday: 'long', day: 'numeric', month: 'short' })}${e.time ? ' at ' + e.time : ''}`);
+    }
+  }
+  return out.sort((a, b) => a.at - b.at).slice(0, 300);
+}
 function saveLocal(upload = true) {
   try { localStorage.setItem('levelup-life', JSON.stringify(stateNow())); if (!user) status('Saved in this browser.'); } catch (e) { status('Could not save in this browser.'); }
   if (user && upload) { clearTimeout(upT); upT = setTimeout(upload_, 700); }
@@ -1405,8 +1423,9 @@ function lockApp(on) {
   document.body.classList.remove('authwait'); document.body.classList.toggle('locked', on);
   if (on) { closeAllSheets(); closeMenu(); openAuth('in'); }
 }
-function upload_() { upT = null; if (!user) return; window.LUCloud.save(user.uid, stateNow()).then(() => status('Saved to your account (' + user.email + ').'), () => status('Could not save online. Check your connection.')); }
+function upload_() { upT = null; if (!user) return; let q = []; try { q = pushQueue(); } catch (e) {} window.LUCloud.save(user.uid, stateNow(), q).then(() => status('Saved to your account (' + user.email + ').'), () => status('Could not save online. Check your connection.')); }
 function renderAcct() {
+  try { renderPushRow(); } catch (e) {}
   $('acctOut').hidden = !!user; $('acctIn').hidden = !user;
   if (!user) return;
   $('acctName').textContent = user.name || 'Signed in'; $('acctMail').textContent = user.email;
@@ -1482,7 +1501,7 @@ window.addEventListener('lu-user', e => {
       if (upT) return;   // you have changes that are not uploaded yet: they win
       if (!data) {       // brand new account: a clean slate (no demo, nothing from this device), only your name and look carry over
         const name = (hero.name && hero.name !== 'Hero' ? hero.name : (nm || 'Hero').split(' ')[0]).slice(0, 18);
-        readState({ hero: { name, theme: hero.theme, sound: hero.sound, demoOff: true } });
+        readState({ hero: { name, theme: hero.theme, skin: hero.skin, sound: hero.sound, demoOff: true } });
         saveLocal(false); upload_(); render();
         if (greet1) toast(`Welcome, ${hero.name}! Your account is ready.`); greet1 = false;
         return;
@@ -1881,6 +1900,25 @@ const flipTheme = () => {
 };
 document.querySelectorAll('.themebtn').forEach(b => b.onclick = flipTheme);
 document.querySelectorAll('input[name=theme]').forEach(r => r.addEventListener('change', () => { hero = { ...hero, theme: r.value, themeOverride: null }; save('hero', hero); applyTheme(); }));
+/* phone notifications (sent by the server even when the app is closed) */
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function renderPushRow() {
+  const sw = $('pushOn'), help = $('pushHelp'); if (!sw) return;
+  const on = !!hero.pushOn && typeof Notification !== 'undefined' && Notification.permission === 'granted';
+  sw.checked = on;
+  help.textContent = !window.FIREBASE_VAPID ? 'Not set up yet' : !user ? 'Log in first' : isIOS && !standalone ? 'Open the app from your Home Screen first' : on ? 'On for this device' : 'Reminders even when the app is closed';
+}
+$('pushOn').addEventListener('change', async e => {
+  const want = e.target.checked;
+  if (want) {
+    if (!window.FIREBASE_VAPID || !window.LUCloud || !user) { e.target.checked = false; toast(!user ? 'Log in first.' : 'Phone notifications aren’t set up yet.'); return; }
+    if (isIOS && !standalone) { e.target.checked = false; toast('On iPhone: add the app to your Home Screen, open it from there, then turn this on.'); return; }
+    try { await window.LUCloud.enablePush(user.uid, window.FIREBASE_VAPID); hero = { ...hero, pushOn: true }; save('hero', hero); upload_(); toast('Notifications are on for this device.'); }
+    catch (err) { e.target.checked = false; console.warn(err); toast(err && err.message === 'denied' ? 'Notifications are blocked. Allow them in your phone’s Settings → Notifications.' : 'Couldn’t turn on notifications here.'); }
+  } else { try { await window.LUCloud.disablePush(user && user.uid); } catch (err) {} hero = { ...hero, pushOn: false }; save('hero', hero); toast('Notifications off for this device.'); }
+  renderPushRow();
+});
+document.querySelectorAll('input[name=skin]').forEach(r => r.addEventListener('change', () => { hero = { ...hero, skin: r.value }; save('hero', hero); applyTheme(); }));
 setInterval(() => { applyTheme(); renderClock(); }, 30000);   // clock ticks, and the theme flips at 07:00 and 20:00
 renderClock();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
@@ -1888,7 +1926,7 @@ $('sound').addEventListener('change', e => { hero = { ...hero, sound: e.target.c
 $('qrem').addEventListener('change', e => { hero = { ...hero, qrem: e.target.checked }; save('hero', hero); });
 $('fresh').onclick = () => {   // clean slate: level 1, no logs, default quests; keeps your name, photo and look
   if (!confirm('Start over from level 1?\n\nThis erases all your XP, logs, moods, notes, goals and plans' + (user ? ' on every device where you are logged in' : '') + '. It can’t be undone.')) return;
-  readState({ hero: { name: hero.name, photo: hero.photo, theme: hero.theme, sound: hero.sound, demoOff: true } });
+  readState({ hero: { name: hero.name, photo: hero.photo, theme: hero.theme, skin: hero.skin, sound: hero.sound, demoOff: true } });
   saveLocal(false); if (user) upload_(); $('psheet').hidden = true; render(); showTab('today'); toast('Fresh start! Level 1, here you come.');
 };
 const restoreDefaults = () => { if (!confirm('Restore the default daily quests? Your own daily tasks will be replaced.')) return; lastDel = null; setHabits(DEF.map(h => ({ ...h }))); toast('Default quests restored.'); };

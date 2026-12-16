@@ -1,0 +1,174 @@
+/* =====================================================
+   SKY THEME. Like the "PLAY STRONG" tennis site:
+   a strong sky-blue page with real-looking white clouds, clean white cards,
+   big bold condensed headlines, and scarlet red only for the main buttons.
+   Switch back in You → Settings → Style → Classic.
+   Everything here only applies while <html data-skin="sky">.
+   ===================================================== */
+:root[data-skin=sky] {
+  --sky: #0E7BC1;
+  --cloud: #FFEFEF;
+  --scarlet: #F23B42;
+  --bg: light-dark(#f4f7fa, #0b1a2c);
+  --card: light-dark(#ffffff, #12263d);
+  --card2: light-dark(#f3f7fb, #19314d);
+  --solid: light-dark(#ffffff, #12263d);
+  --glass: none;
+  --ink: light-dark(#0b1f33, #f2f7fc);
+  --mute: light-dark(#5b6f82, #97adc2);
+  --line: light-dark(#e6edf4, #22405f);
+  --shc1: rgb(5 40 80 / .08); --shc2: rgb(5 40 80 / .16);
+  --sh: 0 1px 2px var(--shc1), 0 10px 28px -8px var(--shc2);
+  --acc: #F23B42;
+  --acc2: #F23B42;
+  --int: #0E7BC1;
+  --r: 20px;
+  --onbg: light-dark(#0E7BC1, #ffffff);   /* text that sits straight on the page */
+  --onbg2: light-dark(#5b6f82, rgb(255 255 255 / .8));
+  --tint: light-dark(rgb(14 123 193 / .08), var(--tint));
+  --tintline: light-dark(rgb(14 123 193 / .35), rgb(255 255 255 / .45));
+  --display: 'Archivo', 'Arial Narrow', system-ui, sans-serif;
+}
+:root[data-skin=sky] body { font-family: 'Archivo', system-ui, sans-serif; font-weight: 500; }
+:root[data-skin=sky] b, :root[data-skin=sky] strong { font-weight: 700; }
+:root[data-skin=sky] * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* ---------- the page: strong blue sky, soft white clouds ---------- */
+:root[data-skin=sky] .bg { background: linear-gradient(180deg, light-dark(#bcdcf3, #061220) 0%, light-dark(#d3e7f6, #0a1b2e) 38%, light-dark(#e8eef6, #0f2740) 70%, light-dark(#f7dfe1, #0f2740) 100%);
+  --cloud: light-dark(#f3f8fc, rgb(40 70 105 / .55)); --cloudShade: light-dark(#d4e2ee, rgb(10 25 45 / .4)); --cloudHi: transparent; }
+:root[data-skin=sky] .bg .sun { opacity: 0; }
+
+/* ---------- big bold headlines on the blue ---------- */
+:root[data-skin=sky] .brand { font-family: var(--display); font-stretch: 70%; font-weight: 800; text-transform: uppercase; letter-spacing: .14em; font-size: 15px; color: var(--onbg2); padding-top: 16px; }
+:root[data-skin=sky] .hello { color: var(--onbg2); text-transform: uppercase; font-size: 13px; letter-spacing: .14em; font-weight: 800; }
+:root[data-skin=sky] .hello b { margin-top: 4px; font-family: var(--display); font-stretch: 62%; font-weight: 900; font-size: 64px; line-height: .9; letter-spacing: 0; text-transform: uppercase; color: var(--onbg); }
+:root[data-skin=sky] .nudge { color: var(--onbg2); font-weight: 600; margin-top: 10px; }
+:root[data-skin=sky] .nudge b { color: var(--ink); text-decoration: underline; text-decoration-color: var(--scarlet); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+:root[data-skin=sky] .datepill { background: var(--tint); color: var(--onbg); box-shadow: none; border: 0; }
+:root[data-skin=sky] .datepill svg { stroke: var(--onbg); }
+:root[data-skin=sky] .pagetitle { font-family: var(--display); font-stretch: 62%; font-weight: 900; font-size: 46px; text-transform: uppercase; color: var(--onbg); line-height: .95; }
+:root[data-skin=sky] .phic { background: var(--tint); box-shadow: none; }
+:root[data-skin=sky] .themebtn, :root[data-skin=sky] .back { background: var(--tint); color: var(--onbg); border: 0; box-shadow: none; }
+:root[data-skin=sky] .themebtn svg, :root[data-skin=sky] .back svg { stroke: var(--onbg); }
+:root[data-skin=sky] .themebtn, :root[data-skin=sky] .back { color: var(--onbg); }
+
+/* section headings sitting on the blue */
+:root[data-skin=sky] .checkhd b, :root[data-skin=sky] .sechd h2, :root[data-skin=sky] .cathead b { font-family: var(--display); font-stretch: 70%; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; font-size: 22px; color: var(--onbg); text-shadow: none; }
+:root[data-skin=sky] .checkhd .linkbtn, :root[data-skin=sky] .cathead .ccount, :root[data-skin=sky] .checkhd .schct { color: var(--onbg); background: var(--tint); }
+:root[data-skin=sky] .ckic, :root[data-skin=sky] .shic, :root[data-skin=sky] .cdot { background: var(--tint) !important; box-shadow: none !important; }
+:root[data-skin=sky] .ckic svg, :root[data-skin=sky] .shic svg { stroke: var(--onbg); }
+:root[data-skin=sky] .cdot svg { fill: var(--c); }
+:root[data-skin=sky] .cdot { background: color-mix(in srgb, var(--c) 14%, transparent) !important; }
+:root[data-skin=sky] .cathead .clv { background: var(--tint); color: var(--onbg); }
+:root[data-skin=sky] .sechd .pilltag { background: var(--tint); color: var(--onbg); }
+
+/* ---------- white cards on the blue ---------- */
+:root[data-skin=sky] .card, :root[data-skin=sky] .sched, :root[data-skin=sky] .questbanner, :root[data-skin=sky] .dlrow, :root[data-skin=sky] .watercard, :root[data-skin=sky] .goal2, :root[data-skin=sky] .thcard, :root[data-skin=sky] .moodcard, :root[data-skin=sky] .profcard, :root[data-skin=sky] .weekcard, :root[data-skin=sky] .tile, :root[data-skin=sky] .hlist li > *, :root[data-skin=sky] .feelpanel {
+  background: var(--card); border: 1px solid var(--line); box-shadow: 0 1px 2px rgb(5 40 80 / .04), 0 6px 18px -10px rgb(5 40 80 / .12);
+}
+:root[data-skin=sky] .tile { border-radius: 16px; }
+:root[data-skin=sky] .tile .tic { background: color-mix(in srgb, var(--c) 14%, var(--card)); border-radius: 12px; }
+:root[data-skin=sky] .tile.done { background: var(--c); }
+:root[data-skin=sky] .catpanel .tile.addtile { background: transparent !important; border: 1.5px dashed var(--tintline) !important; box-shadow: none !important; min-height: 60px; color: var(--onbg); }
+:root[data-skin=sky] .catpanel .tile.addtile .plus { background: var(--tint); color: var(--onbg); }
+:root[data-skin=sky] .catpanel .tile.addtile * { color: var(--onbg); }
+
+/* hero card: the one big sky-blue block, white text, scarlet XP */
+:root[data-skin=sky] .herocard { background: var(--sky); color: #fff; border: 0; box-shadow: 0 14px 30px -14px rgb(14 123 193 / .7); }
+:root[data-skin=sky] .herocard .hinfo h1 { font-family: var(--display); font-stretch: 62%; font-weight: 900; text-transform: uppercase; font-size: 30px; color: #fff; }
+:root[data-skin=sky] .herocard .ttl, :root[data-skin=sky] .herocard .xptxt, :root[data-skin=sky] .herocard .hfhead span { color: rgb(255 255 255 / .8); }
+:root[data-skin=sky] .herocard .lvtag { background: #fff; color: var(--sky); }
+:root[data-skin=sky] .herocard .xpbar { background: rgb(255 255 255 / .22); box-shadow: none; }
+:root[data-skin=sky] .herocard .xpbar i { background: var(--scarlet); box-shadow: none; }
+:root[data-skin=sky] .herocard .rsvg .b { stroke: rgb(255 255 255 / .22); }
+:root[data-skin=sky] .herocard .rsvg .f { stroke: #fff; }
+:root[data-skin=sky] .herocard .dpct { background: #fff; color: var(--sky); box-shadow: none; }
+:root[data-skin=sky] .herocard .heroin { box-shadow: 0 0 0 3px rgb(255 255 255 / .9); }
+:root[data-skin=sky] .herocard .chestline { background: rgb(255 255 255 / .12); color: #fff; }
+:root[data-skin=sky] .herocard .flame.hstreak { background: rgb(255 255 255 / .14); color: #fff; box-shadow: none; }
+:root[data-skin=sky] .herocard .flame.hstreak.on { background: var(--scarlet); color: #fff; }
+:root[data-skin=sky] .herocard .hform { border-top-color: rgb(255 255 255 / .22); }
+:root[data-skin=sky] .herocard .fbar { background: rgb(255 255 255 / .18); }
+:root[data-skin=sky] .herocard .fn, :root[data-skin=sky] .herocard .fv, :root[data-skin=sky] .herocard .hfhead b, :root[data-skin=sky] .herocard .clockbox .clk { color: #fff; }
+
+/* ---------- buttons: one clear scarlet action, the rest calm ---------- */
+:root[data-skin=sky] .primary { background: var(--scarlet); box-shadow: none; border-radius: 10px; text-transform: uppercase; letter-spacing: .06em; font-weight: 800; font-size: 15px; }
+:root[data-skin=sky] .primary:active { transform: scale(.98); }
+:root[data-skin=sky] .editprof { background: var(--scarlet); box-shadow: none; border-radius: 10px; }
+:root[data-skin=sky] .newbtn { background: var(--card); border: 0; box-shadow: var(--sh); color: var(--ink); border-radius: 14px; }
+:root[data-skin=sky] .newbtn .np { background: var(--scarlet); }
+:root[data-skin=sky] .managelink { background: rgb(255 255 255 / .1); border-color: rgb(255 255 255 / .5); color: #fff; }
+:root[data-skin=sky] .wplus { background: var(--sky); box-shadow: none; border-radius: 10px; }
+:root[data-skin=sky] #qform.logmode .sheetbtns .primary { background: var(--scarlet); }
+:root[data-skin=sky] .linkbtn { color: light-dark(var(--sky), #5ab4ef); }
+
+/* switches, tabs and chips: sky blue */
+:root[data-skin=sky] .seg { border-radius: 12px; background: light-dark(#eef3f8, rgb(255 255 255 / .08)); }
+:root[data-skin=sky] .pagehero .seg, :root[data-skin=sky] .view > .seg { background: var(--tint); border: 0; box-shadow: none; }
+:root[data-skin=sky] .pagehero .seg span, :root[data-skin=sky] .view > .seg span { color: var(--onbg2); }
+:root[data-skin=sky] .seg input:checked + span { background: var(--sky); color: #fff; box-shadow: none; border-radius: 9px; }
+:root[data-skin=sky] .pagehero .seg input:checked + span, :root[data-skin=sky] .view > .seg input:checked + span { background: var(--sky); color: #fff; }
+:root[data-skin=sky] .chips input:checked + span, :root[data-skin=sky] .chips button.on { border-color: var(--sky); }
+:root[data-skin=sky] .switch:checked { background: var(--sky) !important; }
+:root[data-skin=sky] .lbl, :root[data-skin=sky] .pslbl, :root[data-skin=sky] .thq { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; font-weight: 800; color: var(--mute); }
+:root[data-skin=sky] .setttl { color: var(--onbg); font-family: var(--display); font-stretch: 70%; text-transform: uppercase; }
+
+/* bottom tabs: white bar, sky blue where you are */
+:root[data-skin=sky] .tabs { background: light-dark(#fff, #0d2033); border-top: 0; box-shadow: 0 -6px 24px rgb(5 40 80 / .12); }
+:root[data-skin=sky] .tabs button[aria-current=page] { color: light-dark(var(--sky), #5ab4ef); }
+:root[data-skin=sky] .tabs button[aria-current=page] svg { background: light-dark(rgb(14 123 193 / .12), rgb(14 123 193 / .3)); }
+
+/* fast logs on the blue */
+:root[data-skin=sky] .fastcard { background: var(--card); border: 1px solid var(--line); color: var(--ink); border-radius: 12px; }
+:root[data-skin=sky] .fastcard .ftx b { color: var(--ink); } :root[data-skin=sky] .fastcard .ftx small { color: var(--mute); }
+:root[data-skin=sky] .fastcard .fbolt { background: color-mix(in srgb, var(--c) 14%, var(--card)); } :root[data-skin=sky] .fastcard .fbolt svg { fill: var(--c); }
+:root[data-skin=sky] .fastcard .fchev svg { stroke: var(--c); }
+:root[data-skin=sky] .fastcard.open { background: var(--card); border-color: var(--card); color: var(--ink); border-radius: 12px 12px 0 0; }
+:root[data-skin=sky] .fastcard.open .ftx b { color: var(--ink); } :root[data-skin=sky] .fastcard.open .ftx small { color: var(--mute); }
+:root[data-skin=sky] .fastcard.open .fbolt { background: color-mix(in srgb, var(--c) 16%, var(--card)); } :root[data-skin=sky] .fastcard.open .fbolt svg { fill: var(--c); }
+:root[data-skin=sky] .fastcard.open .fchev svg { stroke: var(--c); }
+:root[data-skin=sky] .fastbody { background: var(--card); border: 0; border-radius: 0 0 12px 12px; box-shadow: var(--sh); }
+:root[data-skin=sky] .fchip { border-radius: 10px; }
+
+/* pop-ups: cloud white */
+:root[data-skin=sky] .sheet { background: light-dark(#fff7f7, #0d2033); border-radius: 22px 22px 0 0; }
+:root[data-skin=sky] .authic { background: var(--sky); box-shadow: none; border-radius: 14px; }
+:root[data-skin=sky] .authform h2 { font-family: var(--display); font-stretch: 70%; text-transform: uppercase; font-size: 28px; }
+:root[data-skin=sky] input:focus, :root[data-skin=sky] textarea:focus { outline: none; border-color: var(--sky) !important; box-shadow: 0 0 0 3px rgb(14 123 193 / .18) !important; }
+:root[data-skin=sky] .jmore { color: light-dark(var(--sky), #5ab4ef); }
+
+/* clouds stay soft so white headlines on top are always readable */
+:root[data-skin=sky] .bg .cl { opacity: light-dark(.7, .22) !important; filter: none; }
+:root[data-skin=sky] .herocard .hinfo h1 { font-size: 30px; }
+:root[data-skin=sky] .qbic { background: var(--scarlet) !important; box-shadow: none !important; }
+:root[data-skin=sky] .phic { display: none; }
+:root[data-skin=sky] .pagetitle { font-size: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-skin=sky] .pagehero { grid-template-columns: 44px minmax(0, 1fr) 40px 46px; grid-template-areas: "top title th av"; }
+
+/* ---------- day mode with more colour: blue sky into a blush-red horizon ---------- */
+:root[data-skin=sky] {
+  --card: light-dark(#fbfdff, #12263d);
+  --line: light-dark(#d5e4f1, #22405f);
+  --tint: light-dark(rgb(14 123 193 / .1), rgb(255 255 255 / .12));
+}
+
+:root[data-skin=sky] .bg .cl { opacity: light-dark(.85, .22) !important; }
+:root[data-skin=sky] { --cloud-x: 0; }
+:root[data-skin=sky] .bg { --cloud: light-dark(#ffffff, rgb(40 70 105 / .55)); --cloudShade: light-dark(#c7ddef, rgb(10 25 45 / .4)); }
+
+/* red accents: little icon chips and labels on the page */
+:root[data-skin=sky] .ckic, :root[data-skin=sky] .shic { background: light-dark(var(--scarlet), rgb(242 59 66 / .85)) !important; }
+:root[data-skin=sky] .ckic svg, :root[data-skin=sky] .shic svg { stroke: #fff; }
+:root[data-skin=sky] .hello { color: light-dark(var(--scarlet), #ff8a8f); }
+:root[data-skin=sky] .checkhd .schct, :root[data-skin=sky] .cathead .ccount { background: light-dark(rgb(242 59 66 / .12), rgb(242 59 66 / .25)); color: light-dark(#c8262d, #ff9ea2); }
+:root[data-skin=sky] .datepill { background: light-dark(rgb(255 255 255 / .6), var(--tint)); }
+:root[data-skin=sky] .themebtn, :root[data-skin=sky] .back { background: light-dark(rgb(255 255 255 / .6), var(--tint)); }
+
+/* cards: a hint of blue at the top so they belong to the sky */
+:root[data-skin=sky] .questbanner, :root[data-skin=sky] .watercard, :root[data-skin=sky] .goal2, :root[data-skin=sky] .thcard, :root[data-skin=sky] .moodcard, :root[data-skin=sky] .profcard, :root[data-skin=sky] .sched {
+  background: linear-gradient(180deg, light-dark(#f1f7fd, #12263d) 0%, light-dark(#fbfdff, #12263d) 60%);
+}
+
+/* tab bar: light sky tint */
+:root[data-skin=sky] .tabs { background: light-dark(#eaf3fb, #0d2033); }
+:root[data-skin=sky] .tabs button[aria-current=page] svg { background: light-dark(#fff, rgb(14 123 193 / .3)); }

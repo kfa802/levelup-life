@@ -1,8 +1,8 @@
 // Lets Level Up Life open without internet and install on your phone.
 // Change VERSION when you want phones to drop the old saved copy.
-const VERSION = 'v1';
+const VERSION = 'v3';
 const CACHE = 'levelup-' + VERSION;
-const FILES = ['./', 'index.html', 'style.css', 'script.js', 'cloud.js', 'firebase-config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const FILES = ['./', 'index.html', 'style.css', 'sky.css', 'script.js', 'cloud.js', 'firebase-config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -24,4 +24,18 @@ self.addEventListener('fetch', e => {
       return hit || net;
     })));
   }
+});
+
+// notifications sent by the server (works when the app is closed)
+self.addEventListener('push', e => {
+  let p = {}; try { p = e.data ? e.data.json() : {}; } catch (err) {}
+  const n = p.data || p.notification || {};
+  e.waitUntil(self.registration.showNotification(n.title || 'Level Up Life', { body: n.body || '', tag: n.tag || undefined, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: './' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+    for (const w of ws) if ('focus' in w) return w.focus();
+    return clients.openWindow('./');
+  }));
 });

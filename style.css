@@ -1723,3 +1723,4 @@ body.authwait::after { content: ""; position: fixed; left: 50%; top: 50%; width:
 @media (max-width: 560px) { .herocard .frow { grid-template-columns: 120px minmax(0, 1fr) 52px; gap: 8px; } }
 @media (max-width: 380px) { .herocard .frow { grid-template-columns: 114px minmax(0, 1fr) 48px; font-size: 13px; } }
 @media (max-width: 380px) { .herocard .frow .fn { font-size: 13px; } .herocard .frow { grid-template-columns: 118px minmax(0, 1fr) 46px; gap: 6px; } }
+.seg.mini.two { grid-template-columns: repeat(2, auto); }

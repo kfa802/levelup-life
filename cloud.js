@@ -27,7 +27,22 @@ if (cfg && cfg.apiKey && !(window.claude && window.claude.use)) {
     resetPw: email => A.sendPasswordResetEmail(auth, email),
     signOut: () => A.signOut(auth),
     // save the whole app state as one JSON text
-    save: (uid, state) => F.setDoc(F.doc(db, 'users', uid), { data: JSON.stringify(state), updated: F.serverTimestamp() }),
+    save: (uid, state, queue) => F.setDoc(F.doc(db, 'users', uid), { data: JSON.stringify(state), queue: queue || [], updated: F.serverTimestamp() }, { merge: true }),
+    // phone notifications: ask permission, then store this device's push token on your account
+    async enablePush(uid, vapidKey) {
+      if (!('Notification' in window) || !('serviceWorker' in navigator)) throw new Error('unsupported');
+      const perm = await Notification.requestPermission(); if (perm !== 'granted') throw new Error('denied');
+      const M = await import(V + 'firebase-messaging.js');
+      if (!(await M.isSupported())) throw new Error('unsupported');
+      const token = await M.getToken(M.getMessaging(app), { vapidKey, serviceWorkerRegistration: await navigator.serviceWorker.ready });
+      localStorage.setItem('lu-push-token', token);
+      await F.setDoc(F.doc(db, 'users', uid), { tokens: { [token]: Date.now() } }, { merge: true });
+    },
+    async disablePush(uid) {
+      const token = localStorage.getItem('lu-push-token'); localStorage.removeItem('lu-push-token');
+      try { const M = await import(V + 'firebase-messaging.js'); await M.deleteToken(M.getMessaging(app)); } catch (e) {}
+      if (uid && token) await F.updateDoc(F.doc(db, 'users', uid), { ['tokens.' + token]: F.deleteField() });
+    },
     // live updates, so a change on your phone shows up on your computer
     watch(uid, cb, err) {
       if (unsub) unsub();
