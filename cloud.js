@@ -1,5 +1,5 @@
 /* =====================================================
-   CLOUD: Google sign-in + saving your progress online (Firebase)
+   CLOUD: email or Google sign-in + saving your progress online (Firebase)
    Everything is stored in one document per person: users/<your id>.
    script.js talks to this through window.LUCloud.
    ===================================================== */
@@ -18,6 +18,13 @@ if (cfg && cfg.apiKey && !(window.claude && window.claude.use)) {
       try { await A.signInWithPopup(auth, p); }
       catch (e) { if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') await A.signInWithRedirect(auth, p); else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') throw e; }
     },
+    // email + password
+    async signInEmail(email, pw) { await A.signInWithEmailAndPassword(auth, email, pw); },
+    async createEmail(email, pw, name) {
+      const c = await A.createUserWithEmailAndPassword(auth, email, pw);
+      if (name) { try { await A.updateProfile(c.user, { displayName: name }); } catch (e) {} }
+    },
+    resetPw: email => A.sendPasswordResetEmail(auth, email),
     signOut: () => A.signOut(auth),
     // save the whole app state as one JSON text
     save: (uid, state) => F.setDoc(F.doc(db, 'users', uid), { data: JSON.stringify(state), updated: F.serverTimestamp() }),

@@ -978,7 +978,7 @@ const ownFast = k => ((hero.fastOwn || {})[k] || []);   // fast logs you added y
 const fastAll = k => [...(FAST[k] || []), ...ownFast(k)];
 const inFast = w => fastAll(w.cat).includes(w.n);
 const winList = () => (hero.fast || WINS0.map(([n, cat]) => ({ n, cat }))).filter(inFast);
-let winEditing = false, winAll = false, winEditCat = null; const winOpenCats = new Set();
+let winEditing = false, winAll = false, winEditCat = null; const winOpenCats = new Set(), fastOpenCats = new Set();
 function renderWins() {}   // fast logs now live as +5 chips inside each category on Today
 // +5 chips under a category's tiles; tapping one logs it and it becomes a tile above
 function fastChips(k, day) {
@@ -989,8 +989,12 @@ function fastChips(k, day) {
     const own = new Set(ownFast(k));
     return `<div class="fastrow"><div class="fasthead"><span>⚡ Edit fast logs · tap ✕ to hide, + to add</span></div>${fastAll(k).map(n => own.has(n) ? `<button class="fchip pick on mine" data-winown="${esc(n)}" aria-label="Delete ${esc(n)}">${esc(n)}<i>✕</i></button>` : `<button class="fchip pick ${on.has(n) ? 'on' : ''}" data-winpick="${esc(n)}" aria-label="${on.has(n) ? 'Hide' : 'Show'} ${esc(n)}">${on.has(n) ? `${esc(n)}<i>✕</i>` : `+ ${esc(n)}`}</button>`).join('')}<div class="winown"><input id="winName" maxlength="30" placeholder="Add your own, e.g. Ironed a shirt" aria-label="Your own fast log"><button class="iconbtn" id="winAdd" aria-label="Add">+</button></div><button class="fchip addf done" data-winedit="">Done</button></div>`;
   }
-  let open = shown.filter(w => !done.has(w.n.toLowerCase())); const hidden = !winOpenCats.has(k) && open.length > 4 ? open.length - 4 : 0; if (hidden) open = open.slice(0, 4);
-  return `<div class="fastrow"><div class="fasthead"><span>⚡ Fast logs</span><button class="fastedit" data-winedit="${k}" aria-label="Choose fast logs for ${STATS[k].n}">Edit</button></div>${open.map(w => `<button class="fchip" data-win="${w.i}"><em>+${QUICK_XP}</em>${esc(w.n)}</button>`).join('')}${hidden ? `<button class="fchip addf" data-winmore="${k}">+ ${hidden} more</button>` : winOpenCats.has(k) && shown.length > 4 ? `<button class="fchip addf" data-winmore="${k}">Less</button>` : ''}</div>`;
+  const open = shown.filter(w => !done.has(w.n.toLowerCase())), isOpen = fastOpenCats.has(k);   // folded away until you tap it
+  const bolt = '<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
+  const preview = open.length ? open.slice(0, 2).map(w => esc(w.n)).join(', ') + (open.length > 2 ? ` +${open.length - 2} more` : '') : 'All done for today 🎉';
+  const head = `<button class="fastcard ${isOpen ? 'open' : ''}" data-fastopen="${k}" aria-expanded="${isOpen}"><span class="fbolt">${bolt}</span><span class="ftx"><b>Fast logs</b><small>${open.length ? `${open.length} · +${QUICK_XP} XP each` : 'all done 🎉'}</small></span><span class="fchev"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></button>`;
+  if (!isOpen) return `<div class="fastrow closed">${head}</div>`;
+  return `<div class="fastrow">${head}<div class="fastbody">${open.map(w => `<button class="fchip" data-win="${w.i}"><em>+${QUICK_XP}</em>${esc(w.n)}</button>`).join('')}${open.length ? '' : '<p class="fastdone">All done for today 🎉</p>'}<button class="fastedit" data-winedit="${k}" aria-label="Choose fast logs for ${STATS[k].n}">✎ Edit list</button></div></div>`;
 }
 function toggleWin(i, el) {
   const w = winList()[i]; if (!w) return; startReal(); const d = viewDate;
@@ -1013,6 +1017,7 @@ function addOwnFast() {
 }
 $('sections').addEventListener('keydown', e => { if (e.target.id === 'winName' && e.key === 'Enter') { e.preventDefault(); addOwnFast(); } });
 $('sections').addEventListener('click', e => {
+  const fo = e.target.closest('[data-fastopen]'); if (fo) { const k = fo.dataset.fastopen; fastOpenCats.has(k) ? fastOpenCats.delete(k) : fastOpenCats.add(k); renderToday(); return; }
   const mo = e.target.closest('[data-winmore]'); if (mo) { const k = mo.dataset.winmore; winOpenCats.has(k) ? winOpenCats.delete(k) : winOpenCats.add(k); renderToday(); return; }
   const ed = e.target.closest('[data-winedit]'); if (ed) { winEditCat = ed.dataset.winedit || null; renderToday(); return; }
   const od = e.target.closest('[data-winown]');
@@ -1223,6 +1228,11 @@ function resetView(t) {
   } catch (e) {}
 }
 let depth = 0;   // how many in-app pages deep we are, so Back knows where to go
+// "Manage" on Today: jump to the daily task list on the You page
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-manage]')) return;
+  showTab('you'); setTimeout(() => { const el = $('add'); window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); }, 450);
+});
 function showTab(t, push = true, keep = false) {
   if (!TABS.includes(t)) t = 'today';
   if (push && t !== tab) { history.pushState(null, '', '#' + t); depth++; }
@@ -1385,6 +1395,16 @@ async function boot() {
    ACCOUNT: Google sign-in (cloud.js), your progress follows you to every device
    ===================================================== */
 let user = null, upT = null;
+const ACCOUNTS_ON = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) && !(window.claude && window.claude.use);
+const locked = () => document.body.classList.contains('locked');
+if (ACCOUNTS_ON) {   // you need to sign in first; a small spinner shows while we check
+  document.body.classList.add('locked', 'authwait');
+  setTimeout(() => { if (document.body.classList.contains('authwait')) { document.body.classList.remove('locked', 'authwait'); status('Offline: saving on this device for now.'); } }, 9000);   // can't reach the sign-in service (offline): let you in on this device
+}
+function lockApp(on) {
+  document.body.classList.remove('authwait'); document.body.classList.toggle('locked', on);
+  if (on) { closeAllSheets(); closeMenu(); openAuth('in'); }
+}
 function upload_() { upT = null; if (!user) return; window.LUCloud.save(user.uid, stateNow()).then(() => status('Saved to your account (' + user.email + ').'), () => status('Could not save online. Check your connection.')); }
 function renderAcct() {
   $('acctOut').hidden = !!user; $('acctIn').hidden = !user;
@@ -1392,20 +1412,76 @@ function renderAcct() {
   $('acctName').textContent = user.name || 'Signed in'; $('acctMail').textContent = user.email;
   $('acctPic').innerHTML = user.photo ? `<img src="${esc(user.photo)}" alt="" referrerpolicy="no-referrer">` : `<span class="aic">${esc((user.name || user.email || '?')[0].toUpperCase())}</span>`;
 }
-async function signIn() {
-  try { await window.LUCloud.signIn(); } catch (e) { toast('Could not sign in. Try again.'); console.warn(e); }
+async function signIn() {   // Google
+  try { await window.LUCloud.signIn(); } catch (e) { authErr('Google sign-in didn’t work here. Try your email instead.'); console.warn(e); }
 }
+/* sign-in pop-up: email + password, or Google */
+const AUTH_ERR = {
+  'auth/invalid-email': 'That email doesn’t look right.',
+  'auth/missing-password': 'Type your password.',
+  'auth/weak-password': 'Pick a password with at least 6 characters.',
+  'auth/email-already-in-use': 'There’s already an account with that email. Try logging in.',
+  'auth/invalid-credential': 'Wrong email or password.',
+  'auth/wrong-password': 'Wrong email or password.',
+  'auth/user-not-found': 'No account with that email yet. Create one?',
+  'auth/too-many-requests': 'Too many tries. Wait a moment and try again.',
+  'auth/network-request-failed': 'No connection. Check your internet.',
+  'auth/operation-not-allowed': 'Email sign-in isn’t switched on in Firebase yet.'
+};
+const authMode = () => radio('authMode');
+function authErr(t, ok) { const p = $('authErr'); p.textContent = t || ''; p.hidden = !t; p.classList.toggle('ok', !!ok); }
+function syncAuth() {
+  const nw = authMode() === 'new';
+  $('authTitle').textContent = nw ? 'Create your account' : 'Welcome back';
+  $('authGo').textContent = nw ? 'Create account' : 'Log in';
+  $('authNameRow').hidden = !nw; $('authForgot').hidden = nw;
+  $('authPw').autocomplete = nw ? 'new-password' : 'current-password';
+  authErr('');
+}
+function openAuth(mode = 'in') {
+  if (!window.LUCloud) { toast('Accounts aren’t switched on yet. Add your Firebase settings first.'); return; }
+  setRadio('authMode', mode); syncAuth(); $('authName').value = hero.name && hero.name !== 'Hero' ? hero.name : '';
+  $('authPw').value = ''; $('authPw').type = 'password'; $('authPwShow').textContent = 'Show';
+  $('wsheet').hidden = true; $('authsheet').hidden = false; setTimeout(() => (mode === 'new' && !$('authName').value ? $('authName') : $('authEmail')).focus(), 60);
+}
+function closeAuth() { if (locked()) return; $('authsheet').hidden = true; }
+document.querySelectorAll('input[name=authMode]').forEach(r => r.addEventListener('change', syncAuth));
+$('authX').onclick = closeAuth;
+$('authsheet').addEventListener('click', e => { if (e.target === $('authsheet')) closeAuth(); });
+$('authPwShow').onclick = () => { const s = $('authPw').type === 'password'; $('authPw').type = s ? 'text' : 'password'; $('authPwShow').textContent = s ? 'Hide' : 'Show'; };
+$('authGoogle').onclick = signIn;
+$('authform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('authEmail').value.trim(), pw = $('authPw').value, nw = authMode() === 'new', name = $('authName').value.trim().slice(0, 18);
+  if (!email) { authErr('Type your email.'); return; }
+  if (!pw) { authErr('Type your password.'); return; }
+  if (nw && pw.length < 6) { authErr('Pick a password with at least 6 characters.'); return; }
+  const b = $('authGo'), txt = b.textContent; b.disabled = true; b.textContent = nw ? 'Creating…' : 'Logging in…'; authErr('');
+  try {
+    if (nw) { if (name) { hero = { ...hero, name }; save('hero', hero); } await window.LUCloud.createEmail(email, pw, name); }
+    else await window.LUCloud.signInEmail(email, pw);
+  } catch (err) { authErr(AUTH_ERR[err.code] || 'Something went wrong. Try again.'); console.warn(err); }
+  b.disabled = false; b.textContent = txt;
+});
+$('authForgot').onclick = async () => {
+  const email = $('authEmail').value.trim();
+  if (!email) { authErr('Type your email above first, then tap “Forgot your password?” again.'); $('authEmail').focus(); return; }
+  try { await window.LUCloud.resetPw(email); authErr(`We sent a link to ${email} to make a new password. Check your inbox (and spam).`, true); }
+  catch (err) { authErr(AUTH_ERR[err.code] || 'Could not send the email. Try again.'); }
+};
 window.addEventListener('lu-cloud-ready', () => { if (window.LUCloud && store !== 'db') $('acctBox').hidden = false; });
 let firstAuth = true;
 window.addEventListener('lu-user', e => {
   const was = user; user = e.detail; renderAcct();
+  if (ACCOUNTS_ON) lockApp(!user);
+  if (user) { document.body.classList.remove('locked'); $('authsheet').hidden = true; }
   if (user) {
     localStorage.setItem('lu-welcomed', '1'); $('wsheet').hidden = true; status('Connecting to your account…');
-    let greet1 = !was && !firstAuth;   // say hello once, only right after pressing sign in
+    let greet1 = !was && !firstAuth; const nm = user.name || (user.email || '').split('@')[0];   // say hello once, only right after pressing sign in
     window.LUCloud.watch(user.uid, data => {
       if (upT) return;   // you have changes that are not uploaded yet: they win
       if (!data) {       // brand new account: take what is on this device with you
-        if ((hero.name || 'Hero') === 'Hero' && user.name) hero = { ...hero, name: user.name.split(' ')[0].slice(0, 18) };
+        if ((hero.name || 'Hero') === 'Hero' && nm) hero = { ...hero, name: nm.split(' ')[0].slice(0, 18) };
         saveLocal(false); upload_(); render();
         if (greet1) toast(`Welcome, ${hero.name}! Your account is ready.`); greet1 = false;
         return;
@@ -1418,7 +1494,7 @@ window.addEventListener('lu-user', e => {
     if (was) {           // logged out: clear this device so the next person starts fresh
       clearTimeout(upT); upT = null; localStorage.removeItem('levelup-life'); readState({}); render();
       status('Saved in this browser.'); toast('Logged out.');
-    } else if (firstAuth && !localStorage.getItem('lu-welcomed') && store !== 'db') $('wsheet').hidden = false;
+    } else if (!ACCOUNTS_ON && firstAuth && !localStorage.getItem('lu-welcomed') && store !== 'db') $('wsheet').hidden = false;
   }
   firstAuth = false;
 });
@@ -1431,7 +1507,7 @@ function openMenu(btn) {
     ? `<div class="amhead">${user.photo ? `<img src="${esc(user.photo)}" alt="" referrerpolicy="no-referrer">` : `<span class="aic">${esc((user.name || user.email || '?')[0].toUpperCase())}</span>`}<div><b>${esc(hero.name || user.name)}</b><small>${esc(user.email)}</small></div></div>
        <button role="menuitem" data-m="profile">${MIC.user}Edit profile</button>${on}<hr><button role="menuitem" class="amout" data-m="out">${MIC.out}Log out</button>`
     : `<div class="amhead"><span class="aic">?</span><div><b>Not signed in</b><small>Your progress is only saved on this device.</small></div></div>
-       <button role="menuitem" class="ampri" data-m="in">Log in</button><button role="menuitem" class="amsec" data-m="in">Create account</button><hr>
+       <button role="menuitem" class="ampri" data-m="in">Log in</button><button role="menuitem" class="amsec" data-m="new">Create account</button><hr>
        <button role="menuitem" data-m="profile">${MIC.user}Edit profile</button>${on}`;
   const r = btn.getBoundingClientRect();
   m.style.top = r.bottom + 8 + 'px'; m.style.right = Math.max(8, innerWidth - r.right) + 'px'; m.hidden = false;
@@ -1444,11 +1520,11 @@ document.addEventListener('click', e => {
   const it = e.target.closest('#amenu button'); if (!it) return;
   closeMenu();
   if (it.dataset.m === 'profile') openProfile();
-  else if (it.dataset.m === 'in') { if (window.LUCloud) signIn(); else toast('Sign-in isn’t switched on yet. Add your Firebase settings first.'); }
+  else if (it.dataset.m === 'in' || it.dataset.m === 'new') openAuth(it.dataset.m);
   else if (it.dataset.m === 'out') $('gSignOut').onclick();
 }, true);
 window.addEventListener('scroll', closeMenu, { passive: true });
-$('gSignIn').onclick = signIn; $('wSignIn').onclick = signIn;
+$('gSignIn').onclick = () => openAuth('in'); $('wSignIn').onclick = () => openAuth('new');
 $('wLater').onclick = () => { localStorage.setItem('lu-welcomed', '1'); $('wsheet').hidden = true; };
 $('wsheet').addEventListener('click', e => { if (e.target === $('wsheet')) $('wLater').onclick(); });
 $('gSignOut').onclick = async () => {
