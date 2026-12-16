@@ -118,7 +118,8 @@ let habits = null, goalsList = null, events = null, rems = null, todos = null, d
 let viewDate = today(), store = null, col = null, lastDel = null, tab = 'today';
 const pend = {}; let flushT = null, chain = Promise.resolve();
 const hab = () => habits || DEF;
-const gls = () => goalsList || DEF_GOALS;
+// goal XP is worked out from the goal's size; goals already reached before keep what they paid out, so past XP doesn't change
+const gls = () => (goalsList || DEF_GOALS).map(g => Object.keys(g.claimed || {}).length ? g : { ...g, reward: goalXP(g.target, g.period, g.kind) });
 const evs = () => events || DEF_EVENTS;
 const rms = () => rems || DEF_REMS;
 const tds = () => todos || DEF_TODOS;
@@ -203,6 +204,19 @@ function gLeft(g) {
   return n < 1 ? 'Deadline passed' : n === 1 ? 'Last day' : `${n} days left`;
 }
 const gDone = g => !!(g.claimed || {})[gKey(g)];
+// how you're doing against the clock: where you should be by today, and whether you can still make it
+function gPace(g) {
+  const p = Math.min(gProg(g), g.target), need = g.target - p, t = today();
+  let start, end;
+  if (g.kind === 'manual') { if (!g.deadline) return { need }; start = g.made || null; end = g.deadline; }
+  else [start, end] = gRange(g);
+  const daysLeft = Math.round((parse(end) - parse(t)) / 864e5) + 1;
+  let st = 'ok', exp = null;
+  if (start) { const D = Math.round((parse(end) - parse(start)) / 864e5) + 1, E = Math.max(1, D - daysLeft + 1); exp = g.target * E / D; }
+  if (daysLeft < 1 || (g.kind !== 'manual' && need > daysLeft)) st = 'out';   // a quest counts at most once a day
+  else if (exp !== null && p + 0.5 < exp - Math.max(1, g.target * .1)) st = 'behind';
+  return { need, daysLeft, st, exp };
+}
 function claimGoals() {
   if (demo) return [];
   const won = [], list = gls().map(g => ({ ...g, claimed: { ...(g.claimed || {}) } }));
@@ -307,7 +321,7 @@ function renderToday() {
   const sk = curStreak(); $('streakNum').textContent = sk; $('flame').classList.toggle('on', sk > 0);
   $('flame').title = `${sk}-day streak (days with at least half your quests done)`;
 
-  renderSched();
+  renderSched(); renderDeadlines(); renderWins();
 
   paintAvatar(lv.L);
   document.querySelectorAll('.hdrav').forEach(b => b.innerHTML = avatarArt(lv.L));   // your picture in every header = back to Today
@@ -325,13 +339,13 @@ function renderToday() {
     $('qsub').innerHTML = !all ? '<span class="qchip">Add your first quest</span>' : `<span class="qchip ${dn === all ? 'all' : ''}">${dn === all ? `All ${all} done` : `${dn} of ${all} done`}</span><span class="qchip xp">+${xpD} XP${viewDate === t ? ' today' : ''}</span>`;
     $('qbfill').style.width = (all ? 100 * dn / all : 0) + '%'; }
 
-  let html = '';
-  const sp = specialsOn(viewDate);
+  let html = waterCard(day);
+  const sp = specialsOn(viewDate), wq = waterQuest();
   for (const k of CATS) {
-    const g = list.filter(h => h.stat === k).sort((a, b) => (a.time || '99').localeCompare(b.time || '99')), extra = sp.filter(e => (e.cat || 'int') === k && e.src === 'log');
+    const g = list.filter(h => h.stat === k && h !== wq).sort((a, b) => (a.time || '99').localeCompare(b.time || '99')), extra = sp.filter(e => (e.cat || 'int') === k && e.src === 'log');
     const S = STATS[k], n = g.filter(h => prog(h, day) >= 1).length + extra.filter(e => spDone(e, day)).length, all = g.length + extra.length;
     html += `<section class="catpanel" style="--c:${S.c}"><div class="cathead"><span class="cdot"><svg viewBox="0 0 16 16">${S.ic}</svg></span><b>${S.n}</b><span class="clv">Lv ${catLv(st[k])}</span><span class="ccount">${all ? `${n}/${all}` : ''}</span></div>
-      <div class="tiles">${g.map(h => tile(h, day)).join('')}${extra.map(e => specialTile(e, day)).join('')}<button class="tile addtile" data-logcat="${k}" aria-label="Log something in ${S.n}"><span class="plus">+</span><span>Log ${all ? 'more' : 'something'}</span></button></div></section>`;
+      <div class="tiles">${g.map(h => tile(h, day)).join('')}${extra.map(e => specialTile(e, day)).join('')}<button class="tile addtile" data-logcat="${k}" aria-label="Log something in ${S.n}"><span class="plus">+</span><span>Log ${all ? 'more' : 'something'}</span></button></div>${fastChips(k, day)}</section>`;
   }
   $('sections').innerHTML = html || '<p class="empty">No quests yet. Add your first one.</p>';
 
@@ -345,16 +359,40 @@ function renderToday() {
     return `<div class="frow ${p >= 95 ? 'max' : ''}" style="--c:${S.c}"><span class="fn"><i></i>${S.n}</span><div class="fbar"><i style="width:${Math.max(p, 2)}%"></i></div><span class="fv">${tag}</span></div>`;
   }).join('');
 
-  // goals: as many circles as fit in one row (3); "See all" only when there are more
-  const order = [...gls().filter(g => !gDone(g)), ...gls().filter(g => gDone(g))], SHOW = 3;
-  $('goalsAll').hidden = order.length <= SHOW; $('goalsAll').textContent = `See all ${order.length} ›`;
-  $('gstrip').innerHTML = order.slice(0, SHOW).map(g => {
-    const p = Math.min(gProg(g), g.target), pc = Math.round(100 * p / g.target), done = gDone(g);
-    return `<button class="gm ${done ? 'done' : ''}" data-go="goals" style="--c:${STATS[g.cat].c}" aria-label="${esc(g.name)}: ${p} of ${g.target}"><span class="gmring"><svg viewBox="0 0 36 36"><circle class="b" cx="18" cy="18" r="14" pathLength="100"/>${pc ? `<circle class="f" cx="18" cy="18" r="14" pathLength="100" style="stroke-dasharray:${pc} 100"/>` : ''}</svg>${done ? '<i>✓</i>' : ''}</span><b>${esc(g.name)}</b><small>${p}/${g.target}</small></button>`;
-  }).join('') || '<p class="gmnone muted">No goals yet. <button class="linkbtn" data-go="goals">Add one ›</button></p>';
+  // goals: just one slim line at the bottom of Today
 }
 
 // today's plan: reminders (purple) and calendar items (gold) in one slim timeline card, +5 XP each when ticked
+/* ---------- deadlines: count down on Today, redder the closer they get ---------- */
+const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+function dlColor(n) { return n < 0 ? '#d93a3a' : n <= 1 ? '#e5484d' : n <= 3 ? '#f06a3a' : n <= 7 ? '#f5a524' : n <= 14 ? '#d9b23a' : '#8a94b8'; }
+function renderDeadlines() {
+  const t = today();
+  const list = evs().filter(e => (e.dl || e.imp) && !spDone(e, days[e.date]) && daysBetween(t, e.date) >= (e.dl ? -3 : 0) && daysBetween(t, e.date) <= 7)   // only this week (overdue deadlines stay 3 days)   // overdue ones stay for a week
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '99').localeCompare(b.time || '99'));
+  $('dlWrap').hidden = !list.length; if (!list.length) return;
+  const soon = list.filter(e => daysBetween(t, e.date) <= 3).length;
+  $('dlHead').innerHTML = `<span class="ckic"><svg viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></svg></span><b>Coming up</b>${soon ? `<span class="schct dlsoon">${soon} soon</span>` : ''}<button class="linkbtn" data-go="plan">Calendar ›</button>`;
+  $('dlList').innerHTML = list.map(e => {
+    const n = daysBetween(t, e.date), c = dlColor(n), heat = n < 0 ? 1 : Math.max(0, Math.min(1, 1 - n / 14));
+    const when = n < 0 ? `${-n} day${n === -1 ? '' : 's'} overdue` : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`;
+    const big = n < 0 ? '!' : n === 0 ? '0' : n;
+    return `<div class="dlrow ${n <= 1 ? 'hot' : ''}" style="--dc:${c};--heat:${Math.round(6 + heat * 26)}%">
+      <button class="dlbadge" data-eopen="${esc(e.id)}" aria-label="Open ${esc(e.name)}"><b>${big}</b><small>${n < 0 ? 'late' : n === 0 ? 'today' : n === 1 ? 'day' : 'days'}</small></button>
+      <button class="dlmain" data-eopen="${esc(e.id)}"><span class="dlname">${e.imp ? '<i class="dlstar">★</i>' : ''}${esc(e.name)}</span><span class="dlwhen"><em>${when}</em> · ${fmtDay(e.date, { weekday: 'short', day: 'numeric', month: 'short' })}${e.time ? ' ' + esc(e.time) : ''}</span></button>
+      <button class="dltick" data-dldone="${esc(e.id)}" aria-label="Mark ${esc(e.name)} as done"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    </div>`;
+  }).join('');
+}
+$('dlList').addEventListener('click', e => {
+  const o = e.target.closest('[data-eopen]'); if (o) { openEvent(o.dataset.eopen); return; }
+  const b = e.target.closest('[data-dldone]'); if (!b) return;
+  const ev = evs().find(x => x.id === b.dataset.dldone); if (!ev) return; startReal();
+  const before = { L: level(totals().t).L, perfect: isPerfect(getDay(ev.date)), badges: unlocked(summary()), xp: dayTotal(days[ev.date]) };
+  const day = copyDay(ev.date); day.sp[ev.id] = true; days[ev.date] = finalize(day); save('day-' + ev.date, days[ev.date]);
+  burst(b, '#3ecf8e'); SFX.tick(); buzz(12); toast(`Done: ${ev.name}. Nice work!`); render(); afterGain(before, ev.date, claimGoals());
+});
+
 function renderSched() {
   const t = today(), day = getDay(t), now = nowHM();
   const rows = [
@@ -376,15 +414,36 @@ function specialTile(e, day) {
     <button class="hit" data-sp="${esc(e.id)}" aria-label="${done ? 'Undo' : 'Complete'}: ${esc(e.name)}"></button>
     <span class="tic"><svg class="i" viewBox="0 0 16 16">${e.src === 'log' ? S.ic : IC.star}</svg></span>${e.src === 'log' ? `<button class="tedit" data-logedit="${esc(e.id)}" aria-label="Edit or delete: ${esc(e.name)}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>Edit</button>` : '<span class="stag">Planned</span>'}
     <span class="tcheck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-    <span class="tname">${esc(e.name)}</span><span class="tmeta">${e.time ? esc(e.time) + ' · ' : ''}${e.mins ? e.mins + ' min · ' : ''}+${e.xp} XP</span></div>`;
+    <span class="tname">${esc(e.name)}</span><span class="tmeta">${e.time ? esc(e.time) + ' · ' : ''}${e.km ? e.km + ' km · ' : ''}${e.mins ? e.mins + ' min · ' : ''}+${e.xp} XP</span></div>`;
 }
+
+/* ---------- water: its own card, tap a glass each time you drink one ---------- */
+const waterQuest = () => hab().find(h => h.id === 'water') || hab().find(h => h.type === 'count' && /water/i.test(h.name));
+const GLASS = `<svg viewBox="0 0 32 40"><defs><clipPath id="gl"><path d="M5 4h22l-3 32H8z"/></clipPath></defs><g clip-path="url(#gl)"><rect class="wl" x="0" y="12" width="32" height="28"/></g><path class="go" d="M5 4h22l-3 32H8z"/></svg>`;
+function waterCard(day) {
+  const h = waterQuest(); if (!h) return '';
+  const v = (day.done || {})[h.id] || 0, n = h.target, done = v >= n;
+  const slots = Math.min(Math.max(n, v + 1), 40);   // after your goal, keep a free glass so you can log more
+  const glasses = Array.from({ length: slots }, (_, i) => `<button class="glass ${i < v ? 'full' : ''} ${i === v ? 'next' : ''} ${i >= n ? 'extra' : ''}" data-water="${i < v && i === v - 1 ? i : i + 1}" aria-label="${i < v ? (i === v - 1 ? 'Undo last glass' : `Glass ${i + 1}, drunk`) : `Drink glass ${i + 1}`}">${GLASS}</button>`).join('');
+  return `<section class="watercard ${done ? 'done' : ''}" data-tile="${esc(h.id)}" style="--c:#3aa6ff">
+    <div class="whead"><span class="wdrop">💧</span><div><b>Water</b><small>${done ? `${v} glass${v === 1 ? '' : 'es'} · daily goal of ${n} reached! +${h.xp} XP` : `${v} of ${n} glasses · +${h.xp} XP in total`}</small></div>
+      <button class="wplus" data-water="${Math.min(v + 1, 40)}" aria-label="I drank a glass of water">+ Glass</button></div>
+    <div class="wglasses">${glasses}</div>
+    <div class="wbar"><i style="width:${Math.min(100, 100 * v / n)}%"></i></div>
+  </section>`;
+}
+$('sections').addEventListener('click', e => {
+  const b = e.target.closest('[data-water]'); if (!b) return; const h = waterQuest(); if (!h) return;
+  const to = +b.dataset.water; setVal(h.id, () => to);
+});
 
 function tile(h, day) {
   const S = STATS[h.stat], v = (day.done || {})[h.id] || 0, p = prog(h, day), done = p >= 1;
   let meta, corner = '', ring = '', action, label;
   if (h.type === 'time') {
     const kd = (day.kind || {})[h.id];
-    meta = v ? `${kd ? esc(kd) + ' · ' : ''}${v} min · +${xpOf(h, day)} XP` : `${h.time ? esc(h.time) + ' · ' : ''}${h.kinds && h.kinds.length ? 'Pick type · ' : ''}${h.target} min · +${h.xp} XP`;
+    const km = (day.dist || {})[h.id];
+    meta = v ? `${kd ? esc(kd) + ' · ' : ''}${km ? km + ' km · ' : ''}${v} min · +${xpOf(h, day)} XP` : `${h.time ? esc(h.time) + ' · ' : ''}${h.kinds && h.kinds.length ? 'Pick type · ' : ''}${h.target} min · +${h.xp} XP`;
     corner = `<span class="tcheck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`;
     ring = v && !done ? `<svg class="pr" viewBox="0 0 58 58"><circle class="f" cx="29" cy="29" r="26" pathLength="100" style="stroke-dasharray:${p * 100} 100"/></svg>` : '';
     action = 'time'; label = `Log minutes: ${h.name}`;
@@ -415,9 +474,9 @@ function renderCal() {
   let o = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<div class="h">${x}</div>`).join('');
   for (let i = 0; i < 42; i++) {
     const d = addDays(start, i); if (i >= 35 && d.slice(0, 7) !== calMonth) break;
-    const n = specialsOn(d).length;
+    const n = specialsOn(d).length, hasDl = specialsOn(d).some(e => e.dl && !spDone(e, days[d])), hasImp = specialsOn(d).some(e => e.imp);
     const fr = d <= t ? dayFrac(days[d]) : 0;
-    o += `<button data-day="${d}" style="${fr && d !== calSel ? `background:color-mix(in srgb, var(--acc) ${Math.round(10 + 40 * fr)}%, transparent)` : ''}" class="${d.slice(0, 7) !== calMonth ? 'out' : ''} ${d === t ? 'today' : ''} ${d === calSel ? 'sel' : ''}" aria-label="${fmtDay(d)}${n ? `, ${n} item${n > 1 ? 's' : ''}` : ''}">${parse(d).getDate()}<span class="dots">${'<i></i>'.repeat(Math.min(n, 3))}</span></button>`;
+    o += `<button data-day="${d}" style="${fr && d !== calSel ? `background:color-mix(in srgb, var(--acc) ${Math.round(10 + 40 * fr)}%, transparent)` : ''}" class="${d.slice(0, 7) !== calMonth ? 'out' : ''} ${hasDl ? 'dl' : ''} ${hasImp ? 'imp' : ''} ${d === t ? 'today' : ''} ${d === calSel ? 'sel' : ''}" aria-label="${fmtDay(d)}${n ? `, ${n} item${n > 1 ? 's' : ''}` : ''}">${parse(d).getDate()}<span class="dots">${'<i></i>'.repeat(Math.min(n, 3))}</span></button>`;
   }
   $('month').innerHTML = o;
   $('remList').innerHTML = rms().map(r => `<button class="remrow" data-redit="${esc(r.id)}"><span class="et">${esc(r.time || '')}</span><div><div class="en">${esc(r.name)}</div><div class="ex">${r.rep === 'none' ? fmtDay(r.date, { weekday: 'short', day: 'numeric', month: 'short' }) : r.rep === 'weekly' ? 'Every ' + fmtDay(r.date, { weekday: 'long' }) : REP[r.rep]}${r.note ? ' · ' + esc(r.note) : ''}${r.remind === false ? ' · silent' : ' · notifies you'}</div></div><span class="chev">›</span></button>`).join('')
@@ -457,14 +516,18 @@ function renderGoals() {
   const gv = radio('gView') || 'goals'; $('gGoalsPane').hidden = gv !== 'goals'; $('gBodyPane').hidden = gv !== 'body'; $('gFoodPane').hidden = gv !== 'food';
   if (gv === 'body') renderBody(); if (gv === 'food') renderFood();
   $('goals').innerHTML = gls().map((g, i) => {
-    const S = STATS[g.cat] || STATS.str, p = Math.min(gProg(g), g.target), done = gDone(g), left = gLeft(g);
-    const how = g.kind === 'manual' ? 'Counted by you' : `From “${esc((hab().find(h => h.id === g.quest) || { name: 'a deleted quest' }).name)}” · ${g.period === 'week' ? 'this week' : 'this month'}`;
-    return `<div class="goal ${done ? 'done' : ''}" style="--c:${S.c}">
-      <div class="gring"><svg viewBox="0 0 76 76"><circle class="b" cx="38" cy="38" r="32" pathLength="100"/>${p ? `<circle class="f" cx="38" cy="38" r="32" pathLength="100" style="stroke-dasharray:${100 * p / g.target} 100"/>` : ''}</svg><span>${Math.round(100 * p / g.target)}%</span></div>
-      <div><div class="gn">${esc(g.name)}</div><div class="gs">${p} of ${g.target} · ${how}${left ? ' · ' + left : ''}</div>
-        <div class="grow">${done ? `<span class="gtag gold">Reached! +${g.reward} XP</span>` : `<span class="gtag">${S.n}</span><span class="gtag gold">+${g.reward} XP</span>`}
-        ${g.kind === 'manual' && !done ? `<span style="margin-left:auto;display:flex;gap:6px"><button class="gbtn" data-gc="-1" data-i="${i}" aria-label="One less">−</button><button class="gbtn plus" data-gc="1" data-i="${i}" aria-label="One more">+</button></span>` : ''}</div></div>
-      <button class="gedit" data-ge="${i}" aria-label="Edit goal ${esc(g.name)}">⋯</button></div>`;
+    const S = STATS[g.cat] || STATS.str, p = Math.min(gProg(g), g.target), done = gDone(g), left = gLeft(g), pc = Math.round(100 * p / g.target);
+    const q = g.kind === 'manual' ? null : hab().find(h => h.id === g.quest), lost = g.kind !== 'manual' && !q;
+    const pc0 = gPace(g), dl = pc0.daysLeft;
+    const sub = [S.n, done ? (g.kind === 'manual' ? 'done!' : `done ${g.period === 'week' ? 'this week' : 'this month'}`) : dl === undefined ? `${pc0.need} more to go` : dl < 1 ? 'deadline passed' : `${pc0.need} more in ${dl} day${dl === 1 ? '' : 's'}`].join(' · ');
+    const stChip = done ? '' : pc0.st === 'out' ? '<span class="g2st out">Out of reach</span>' : pc0.st === 'behind' ? '<span class="g2st behind">A bit behind</span>' : dl !== undefined ? '<span class="g2st ok">On track</span>' : '';
+    return `<div class="goal2 ${done ? 'done' : ''}" style="--c:${S.c}">
+      <div class="g2top"><span class="g2ic"><svg viewBox="0 0 16 16">${S.ic}</svg></span><div class="g2t"><b>${esc(g.name)}</b><small>${sub}</small></div>
+        <button class="gedit" data-ge="${i}" aria-label="Edit goal ${esc(g.name)}">⋯</button></div>
+      <div class="g2nums"><span><b>${p}</b> / ${g.target}${q ? ` <i>${esc(q.name)}</i>` : ''}</span>${stChip}${g.kind === 'manual' && !done ? `<em>+${g.reward} XP</em><span class="g2step"><button class="g2s" data-gc="-1" data-i="${i}" aria-label="One less" ${p ? '' : 'disabled'}>−</button><button class="g2s plus" data-gc="1" data-i="${i}" aria-label="One more">+</button></span>` : `<em>${done ? `Reached! +${g.reward} XP` : `+${g.reward} XP`}</em>`}</div>
+      <div class="g2bar"><span style="width:${pc}%"></span>${!done && pc0.exp ? `<i class="g2pace" style="left:${Math.min(100, 100 * pc0.exp / g.target)}%" title="Where you should be today"></i>` : ''}</div>
+      ${lost ? `<p class="g2warn">The quest for this goal was deleted. Tap ⋯ to pick a new one.</p>` : ''}
+    </div>`;
   }).join('') || '<p class="empty">No goals yet. Set your first one.</p>';
 }
 
@@ -473,12 +536,14 @@ const moodBtns = sel => MOODS.map((m, i) => `<button type="button" data-mood="${
 function saveEntry(d, patch) { startReal(); const before = unlocked(summary()), day = copyDay(d); Object.assign(day, patch); days[d] = finalize(day); save('day-' + d, days[d]); render();
   BADGES.filter(x => unlocked(summary()).has(x.id) && !before.has(x.id)).forEach(x => toast(`Badge unlocked: ${x.n}`, { icon: medal(x) })); }
 
+let jExtraOpen = false;
+$('jMore').addEventListener('click', () => { jExtraOpen = true; renderJournal(); setTimeout(() => $('jExtra').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30); });
 function renderJournal() {
-  const t = today(), td = getDay(t); let o = '';
-  $('jMood').innerHTML = moodBtns(td.mood);
+  const t = today(), td = getDay(t);
+  $('jMood').innerHTML = moodBtns(td.mood); $('jMood').classList.toggle('picked', !!td.mood);
+  const hasExtra = !!((td.sym || []).length || td.note); if (hasExtra) jExtraOpen = true;   // feelings and note are optional: tucked away until you want them
+  $('jExtra').hidden = !jExtraOpen; $('jMore').hidden = jExtraOpen; $('jMore').setAttribute('aria-expanded', String(jExtraOpen));
   if (document.activeElement !== $('jNote')) $('jNote').value = td.note || '';
-  for (let i = 13; i >= 0; i--) { const d = addDays(t, -i), m = getDay(d).mood; o += `<button class="mcol ${d === t ? 'now' : ''}" data-jd="${d}" aria-label="Edit ${fmtDay(d)}${m ? ', mood ' + MOODS[m - 1].n : ''}"><i style="height:${m ? 20 * m : 6}%;${m ? `background:${MOODS[m - 1].c}` : ''}"></i><span>${'SMTWTFS'[parse(d).getDay()]}</span></button>`; }
-  $('moodline').innerHTML = o;
   const v = radio('jView') || 'mood'; $('jMoodPane').hidden = v !== 'mood'; $('jThPane').hidden = v !== 'thoughts'; $('jNtPane').hidden = v !== 'notes';
   renderFeel();
 }
@@ -507,18 +572,19 @@ const symList = () => [...SYMS, ...(hero.syms || [])];
 
 function renderFeel() {
   const t = today(), td = getDay(t), on = new Set(td.sym || []);
-  $('symCount').textContent = on.size ? `${on.size} today` : 'Today';
-  $('symChips').innerHTML = symList().map(s => `<button class="symchip" data-sym="${esc(s)}" aria-pressed="${on.has(s)}">${esc(s)}</button>`).join('');
-  // which feelings came up in the last 14 days, one dot per day
+  $('symChips').innerHTML = symList().map(s => `<button class="symchip" data-sym="${esc(s)}" aria-pressed="${on.has(s)}">${esc(s)}</button>`).join('') + `<button class="symchip own" id="symOwn">+ Your own</button>`;
+  // last 2 weeks in one grid: a mood face per day on top, your feelings as rows, day letters at the bottom
   const ds = []; for (let i = 13; i >= 0; i--) ds.push(addDays(t, -i));
   const seen = symList().filter(s => ds.some(d => (getDay(d).sym || []).includes(s)));
-  $('symGrid').innerHTML = seen.length ? `<p class="jsub">Last 14 days</p>` + seen.map(s => `<div class="symrow"><span>${esc(s)}</span><div class="dots">${ds.map(d => `<i class="${(getDay(d).sym || []).includes(s) ? 'on' : ''}"></i>`).join('')}</div></div>`).join('') : '';
-  $('remText').textContent = REMINDERS[remI];
+  $('jGrid').innerHTML = `<span class="jl">Mood</span>${ds.map(d => { const m = getDay(d).mood; return `<button class="jm ${d === t ? 'now' : ''}" data-jd="${d}" aria-label="Edit ${fmtDay(d)}${m ? ', ' + MOODS[m - 1].n : ''}" style="${m ? `--m:${MOODS[m - 1].c}` : ''}">${m ? face(m - 1) : '<i></i>'}</button>`; }).join('')}`
+    + seen.map(s => `<span class="jl">${esc(s)}</span>${ds.map(d => `<i class="jd ${(getDay(d).sym || []).includes(s) ? 'on' : ''}"></i>`).join('')}`).join('')
+    + `<span></span>${ds.map(d => `<span class="jday ${d === t ? 'now' : ''}">${'SMTWTFS'[parse(d).getDay()]}</span>`).join('')}`
+    + (seen.length ? '' : `<p class="jnone muted">Feelings you tap show up here, so you can spot patterns.</p>`);
   // thoughts, newest first
   const f = radio('thF') || 'all';
   const th = Object.keys(days).sort().reverse().flatMap(d => (days[d].th || []).slice().reverse().map(x => ({ ...x, kind: x.kind || 'neg', d }))).filter(x => f === 'all' || x.kind === f);
   const nAll = Object.values(days).reduce((a, x) => a + (x.th || []).length, 0);
-  $('thOpenSub').textContent = nAll ? `${nAll} saved · tap to look back` : 'Nothing saved yet';
+  $('thOpenSub').textContent = nAll ? `${nAll} saved` : 'None yet';
   $('thList').innerHTML = th.length ? th.map(x => `<div class="thought k-${x.kind}">
     <div class="thtop"><span class="thlvl">${TKIND[x.kind].n}</span><small>${x.d === t ? 'Today' : fmtDay(x.d)} · ${esc(x.time || '')}</small><button class="xbtn" data-thdel="${x.d}|${x.id}" aria-label="Delete thought">✕</button></div>
     <p class="thtext">“${esc(x.text)}”</p>
@@ -536,12 +602,13 @@ $('symChips').addEventListener('click', e => {
   dayList(today(), 'sym', l => l.includes(s) ? l.filter(x => x !== s) : [...l, s]); SFX.soft();
 });
 $('symAdd').onclick = () => {
-  const s = $('symNew').value.trim(); if (!s) return; $('symNew').value = '';
+  const s = $('symNew').value.trim(); if (!s) return; $('symNew').value = ''; $('symAddBox').hidden = true;
   if (!symList().includes(s)) { hero = { ...hero, syms: [...(hero.syms || []), s] }; save('hero', hero); }
   dayList(today(), 'sym', l => l.includes(s) ? l : [...l, s]);
 };
 $('symNew').addEventListener('keydown', e => { if (e.key === 'Enter') $('symAdd').onclick(); });
-$('remNext').onclick = () => { remI = (remI + 1) % REMINDERS.length; $('remText').textContent = REMINDERS[remI]; };
+document.addEventListener('click', e => { if (e.target.closest('#symOwn')) { $('symAddBox').hidden = false; $('symNew').focus(); } });
+
 const TKIND = { neg: { n: 'Negative' }, neu: { n: 'Neutral' }, pos: { n: 'Positive' } };
 const POS = ['Hold on to that one. You deserve to feel good about it.', 'Nice! Come back and read this on a harder day.', 'That’s worth remembering. Well noticed.'];
 const NEU = ['Noticed. Thoughts come and go, you don’t have to do anything with this one.', 'Writing it down is enough. Let it pass.'];
@@ -569,6 +636,7 @@ function thoughtReminder(d, x) {
   }
   $('tsheet').hidden = false;
 }
+$('thText').addEventListener('input', () => { $('thSave').disabled = !$('thText').value.trim(); });
 $('thSave').onclick = () => {
   const text = $('thText').value.trim(); if (!text) { $('thText').focus(); return; }
   const kind = radio('thKind') || 'neg', x = { id: jid(), time: nowHM(), text, kind, re: '' }, d = today();
@@ -892,6 +960,69 @@ $('scCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('scLook'
 $('scsheet').addEventListener('click', e => { if (e.target === $('scsheet')) $('scsheet').hidden = true; });
 new MutationObserver(() => { if ($('scsheet').hidden) stopScan(); }).observe($('scsheet'), { attributes: true, attributeFilter: ['hidden'] });
 
+
+/* =====================================================
+   SMALL WINS: little extras (bath, skin care…) for +5 XP, not daily tasks
+   ===================================================== */
+// every fast log you can pick from, per category (you choose which ones show, but can't make your own)
+const FAST = {
+  spi: ['Made my bed', 'Brushed teeth (morning)', 'Brushed teeth (evening)', 'Flossed', 'Skin care (morning)', 'Skin care (evening)', 'Shower', 'Washed my hair', 'Bath', 'Did the dishes', 'Did laundry', 'Took out the trash', 'Watered the plants', 'Changed the bedsheets', 'Vacuumed'],
+  vit: ['Took vitamins', 'Ate breakfast', 'Packed lunch', 'Ate fruit', 'Ate vegetables', 'Cooked dinner', 'Meal prepped'],
+  str: ['Stretched', 'Took the stairs', 'Went for a walk', 'Did 10 push-ups', 'Foam rolled'],
+  int: ['Cleared my inbox', 'Planned tomorrow', 'Reviewed my notes', 'Tidied my desk', 'Read 10 pages'],
+  art: ['Sketched something', 'Wrote in my notebook', 'Played an instrument', 'Took a photo'],
+  soc: ['Texted a friend', 'Called family', 'Replied to messages', 'Gave a compliment']
+};
+const WINS0 = Object.entries(FAST).flatMap(([cat, l]) => l.map(n => [n, cat]));
+const ownFast = k => ((hero.fastOwn || {})[k] || []);   // fast logs you added yourself (in Edit)
+const fastAll = k => [...(FAST[k] || []), ...ownFast(k)];
+const inFast = w => fastAll(w.cat).includes(w.n);
+const winList = () => (hero.fast || WINS0.map(([n, cat]) => ({ n, cat }))).filter(inFast);
+let winEditing = false, winAll = false, winEditCat = null; const winOpenCats = new Set();
+function renderWins() {}   // fast logs now live as +5 chips inside each category on Today
+// +5 chips under a category's tiles; tapping one logs it and it becomes a tile above
+function fastChips(k, day) {
+  const t = viewDate, done = new Set(logsOn(t).filter(e => e.win).map(e => e.name.toLowerCase()));
+  const shown = winList().map((w, i) => ({ ...w, i })).filter(w => w.cat === k), editing = winEditCat === k;
+  if (editing) {   // pick which of this category's fast logs show
+    const on = new Set(shown.map(w => w.n));
+    const own = new Set(ownFast(k));
+    return `<div class="fastrow"><div class="fasthead"><span>⚡ Edit fast logs · tap ✕ to hide, + to add</span></div>${fastAll(k).map(n => own.has(n) ? `<button class="fchip pick on mine" data-winown="${esc(n)}" aria-label="Delete ${esc(n)}">${esc(n)}<i>✕</i></button>` : `<button class="fchip pick ${on.has(n) ? 'on' : ''}" data-winpick="${esc(n)}" aria-label="${on.has(n) ? 'Hide' : 'Show'} ${esc(n)}">${on.has(n) ? `${esc(n)}<i>✕</i>` : `+ ${esc(n)}`}</button>`).join('')}<div class="winown"><input id="winName" maxlength="30" placeholder="Add your own, e.g. Ironed a shirt" aria-label="Your own fast log"><button class="iconbtn" id="winAdd" aria-label="Add">+</button></div><button class="fchip addf done" data-winedit="">Done</button></div>`;
+  }
+  let open = shown.filter(w => !done.has(w.n.toLowerCase())); const hidden = !winOpenCats.has(k) && open.length > 4 ? open.length - 4 : 0; if (hidden) open = open.slice(0, 4);
+  return `<div class="fastrow"><div class="fasthead"><span>⚡ Fast logs</span><button class="fastedit" data-winedit="${k}" aria-label="Choose fast logs for ${STATS[k].n}">Edit</button></div>${open.map(w => `<button class="fchip" data-win="${w.i}"><em>+${QUICK_XP}</em>${esc(w.n)}</button>`).join('')}${hidden ? `<button class="fchip addf" data-winmore="${k}">+ ${hidden} more</button>` : winOpenCats.has(k) && shown.length > 4 ? `<button class="fchip addf" data-winmore="${k}">Less</button>` : ''}</div>`;
+}
+function toggleWin(i, el) {
+  const w = winList()[i]; if (!w) return; startReal(); const d = viewDate;
+  const before = { L: level(totals().t).L, perfect: isPerfect(getDay(d)), badges: unlocked(summary()), xp: dayTotal(days[d]) };
+  const ex = logsOn(d).find(e => e.win && e.name.toLowerCase() === w.n.toLowerCase());
+  if (ex) { setEvents(evs().filter(x => x.id !== ex.id).map(x => ({ ...x }))); SFX.undo(); return; }   // tap again = undo
+  const ev = { id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), src: 'log', win: true, name: w.n, date: d, time: '', cat: w.cat, mins: 0, xp: QUICK_XP, remind: false, note: '' };
+  events = [...evs().map(x => ({ ...x })), ev]; save('events', { list: events });
+  const day = copyDay(d); day.sp[ev.id] = true; days[d] = finalize(day); save('day-' + d, days[d]);
+  const gained = dayTotal(days[d]) - before.xp, won = claimGoals(); render();
+  const nb = document.querySelector(`[data-sptile="${ev.id}"]`) || el;   // the new tile, so the +5 starts where you see it
+  if (gained > 0) { floatXP(nb, `+${gained} XP`); SFX.tick(); buzz(12); }
+  afterGain(before, d, won);
+}
+function addOwnFast() {
+  const n = ($('winName').value || '').trim().replace(/\s+/g, ' ').slice(0, 30), k = winEditCat; if (!n || !k) return;
+  if (fastAll(k).some(x => x.toLowerCase() === n.toLowerCase())) { toast('That one is already in the list.'); return; }
+  hero = { ...hero, fastOwn: { ...(hero.fastOwn || {}), [k]: [...ownFast(k), n] }, fast: [...winList(), { n, cat: k }] }; save('hero', hero); SFX.tick();
+  renderToday(); setTimeout(() => $('winName') && $('winName').focus(), 30);
+}
+$('sections').addEventListener('keydown', e => { if (e.target.id === 'winName' && e.key === 'Enter') { e.preventDefault(); addOwnFast(); } });
+$('sections').addEventListener('click', e => {
+  const mo = e.target.closest('[data-winmore]'); if (mo) { const k = mo.dataset.winmore; winOpenCats.has(k) ? winOpenCats.delete(k) : winOpenCats.add(k); renderToday(); return; }
+  const ed = e.target.closest('[data-winedit]'); if (ed) { winEditCat = ed.dataset.winedit || null; renderToday(); return; }
+  const od = e.target.closest('[data-winown]');
+  if (od) { const n = od.dataset.winown, k = winEditCat; hero = { ...hero, fastOwn: { ...(hero.fastOwn || {}), [k]: ownFast(k).filter(x => x !== n) }, fast: winList().filter(w => !(w.n === n && w.cat === k)) }; save('hero', hero); renderToday(); return; }
+  if (e.target.closest('#winAdd')) { addOwnFast(); return; }
+  const pk = e.target.closest('[data-winpick]');
+  if (pk) { const n = pk.dataset.winpick, k = winEditCat, l = winList(); hero = { ...hero, fast: l.some(w => w.n === n && w.cat === k) ? l.filter(w => !(w.n === n && w.cat === k)) : [...l, { n, cat: k }] }; save('hero', hero); renderToday(); return; }
+  const b = e.target.closest('[data-win]'); if (b) { toggleWin(+b.dataset.win, b); return; }
+});
+
 /* feel-better tools: breathing, grounding, small things */
 let brT = null;
 const BREATH = { box: { n: 'Box breathing', steps: [['Breathe in', 4, 1], ['Hold', 4, 1], ['Breathe out', 4, 0], ['Hold', 4, 0]], c: '#5bc6d0' },
@@ -1075,7 +1206,9 @@ function applyTheme() {
   const o = hero.themeOverride;
   $('lookHelp').textContent = t === 'time' ? (o && Date.now() < o.until ? `${o.mode === 'dark' ? 'Night' : 'Day'} until ${hhmm(o.until)}, then back to the clock` : `Day ${String(DAY_START).padStart(2, '0')}:00–${NIGHT_START}:00, night after`) : t === 'auto' ? 'Follows your device' : '';
 }
-function render() { applyTheme(); renderToday(); renderCal(); renderGoals(); renderJournal(); renderYou(); }
+function render() {
+  if (!catSnap) try { catSnap = catLevels(); } catch (e) {}
+  if (catSnap) { const cl = catLevels(); CATS.forEach(k => { if (cl[k] < catSnap[k]) catSnap[k] = cl[k]; }); } applyTheme(); renderToday(); renderCal(); renderGoals(); renderJournal(); renderYou(); }
 
 /* =====================================================
    TABS
@@ -1094,6 +1227,7 @@ function showTab(t, push = true, keep = false) {
   if (!TABS.includes(t)) t = 'today';
   if (push && t !== tab) { history.pushState(null, '', '#' + t); depth++; }
   if (t !== tab && !keep) resetView(t);
+  if (t !== tab || !enterView.done) { enterView.done = true; setTimeout(() => enterView(t), 0); }
   tab = t;
   for (const v of TABS) $('v-' + v).hidden = v !== t;
   document.querySelectorAll('.tabs button').forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -1119,7 +1253,42 @@ function beep(notes, len = .09, type = 'triangle', vol = .12) {
 }
 const SFX = { tick: () => beep([660, 990]), step: () => beep([520], .07), undo: () => beep([440, 330], .07, 'sine', .08), chest: () => beep([523, 659, 784, 1047], .1), level: () => beep([392, 523, 659, 784, 1047, 1319], .11, 'square', .07), ding: () => beep([880, 1175, 880], .14, 'sine', .14), soft: () => beep([587, 784], .1, 'sine', .08) };
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
-function floatXP(el, txt) { if (!el) return; const r = el.getBoundingClientRect(), f = document.createElement('span'); f.className = 'float'; f.textContent = txt; f.style.left = (r.left + r.width / 2) + 'px'; f.style.top = (r.top + r.height / 2) + 'px'; document.body.appendChild(f); setTimeout(() => f.remove(), 1000); }
+function floatXP(el, txt) {
+  if (!el) return;
+  const c = getComputedStyle(el).getPropertyValue('--c').trim() || '#ffb547', n = parseInt(String(txt).replace(/\D/g, ''), 10);
+  burst(el, c); const t = el.closest('.tile'); if (t) { t.classList.remove('justdone'); void t.offsetWidth; t.classList.add('justdone'); }
+  if (String(txt).startsWith('+') && n && flyXP(el, n)) return;   // the XP flies into your bar
+  const r = el.getBoundingClientRect(), f = document.createElement('span'); f.className = 'float'; f.textContent = txt; f.style.left = (r.left + r.width / 2) + 'px'; f.style.top = (r.top + r.height / 2) + 'px'; document.body.appendChild(f); setTimeout(() => f.remove(), 1000);
+}
+/* ---------- game feel: sparkles, XP that flies into your bar, pages gliding in ---------- */
+function burst(el, c) {
+  if (reduced || !el) return; const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement('i'), a = i / 14 * Math.PI * 2 + Math.random() * .4, d = 60 + Math.random() * 55, k = i % 3;
+    s.className = 'spark' + (k === 0 ? ' star' : ''); s.style.cssText = `left:${cx}px;top:${cy}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;--c:${k === 1 ? '#fff' : k === 2 ? c : '#ffd56b'}`;
+    document.body.appendChild(s); setTimeout(() => s.remove(), 800);
+  }
+}
+function flyXP(el, n) {
+  const bar = tab === 'today' ? $('xpfill') : tab === 'you' ? $('yxp') : null; if (reduced || !bar || !el.getBoundingClientRect) return false;
+  const a = el.getBoundingClientRect(), b = bar.getBoundingClientRect(), wrap = bar.parentElement;
+  const sx = a.left + a.width / 2, sy = a.top + a.height / 2, ex = Math.max(30, Math.min(innerWidth - 30, b.right)), ey = Math.max(40, Math.min(innerHeight - 90, b.top + b.height / 2));
+  const o = document.createElement('span'); o.className = 'xporb'; o.innerHTML = `<b>+${n}</b><small>XP</small>`; document.body.appendChild(o);
+  const an = o.animate([
+    { transform: `translate(${sx}px,${sy}px) scale(.5)`, opacity: 0 },
+    { transform: `translate(${sx}px,${sy - 44}px) scale(1.15)`, opacity: 1, offset: .22 },
+    { transform: `translate(${(sx + ex) / 2}px,${Math.max(70, Math.min(sy, ey) - 70)}px) scale(1)`, opacity: 1, offset: .6 },
+    { transform: `translate(${ex}px,${ey}px) scale(.35)`, opacity: .3 }
+  ], { duration: 950, easing: 'cubic-bezier(.45,0,.3,1)' });
+  an.onfinish = () => {
+    o.remove(); [wrap, $('herocard')].forEach(x => { if (!x) return; x.classList.remove('gain'); void x.offsetWidth; x.classList.add('gain'); setTimeout(() => x.classList.remove('gain'), 800); });
+  };
+  return true;
+}
+function enterView(t) {
+  if (reduced) return; const v = $('v-' + t); if (!v) return;
+  v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); clearTimeout(v._et); v._et = setTimeout(() => v.classList.remove('enter'), 1100);
+}
 function hop() { const h = $('heroWrap'); h.classList.remove('hop'); void h.offsetWidth; h.classList.add('hop'); }
 function confetti() {
   if (reduced) return;
@@ -1133,7 +1302,7 @@ const queue = [], later = []; let showing = false;
 function celebrate(m) { queue.push(m); if (!showing) nextModal(); }
 function nextModal() {
   const m = queue.shift(); if (!m) { showing = false; later.splice(0).forEach((f, i) => setTimeout(f, 300 + i * 3300)); return; }
-  showing = true; $('mArt').innerHTML = m.art; $('mKick').textContent = m.kick; $('mTitle').textContent = m.title; $('mTxt').textContent = m.txt;
+  showing = true; $('modal').querySelector('.modal').className = 'modal ' + (m.kind || ''); $('mArt').innerHTML = m.art; $('mKick').textContent = m.kick; $('mTitle').textContent = m.title; $('mTxt').textContent = m.txt;
   $('modal').hidden = false; m.sfx && m.sfx(); if (m.confetti !== false) confetti(); buzz([30, 40, 30]); setTimeout(() => $('mOk').focus(), 50);
 }
 $('mOk').onclick = () => { $('modal').hidden = true; nextModal(); };
@@ -1183,6 +1352,7 @@ function readState(s) {   // put a saved state (from this browser or your accoun
   habits = s.habits || null; goalsList = s.goals || null; events = s.events || null; rems = s.rems || null; todos = s.todos || null; days = s.days || {}; hero = { ...HERO0, ...(s.hero || {}) };
   migrate(); for (const d in days) days[d] = finalize({ ...days[d], date: days[d].date || d });   // recount XP with the latest rules
   demo = !Object.keys(days).length && !hero.demoOff; if (demo) days = demoDays();
+  try { catSnap = catLevels(); } catch (e) {}
 }
 function useLocal() {
   if (store) return; store = 'local';
@@ -1306,14 +1476,21 @@ function setVal(id, fn, d = viewDate, kind) {
   else if (gained < 0 || v < old) { SFX.undo(); buzz(8); }
   afterGain(before, d, won);
 }
+let catSnap = null;   // the category levels we last celebrated
+const catLevels = () => { const st = totals().st; return Object.fromEntries(CATS.map(k => [k, catLv(st[k] || 0)])); };
 function afterGain(before, d, won = []) {
   const after = { L: level(totals().t).L, perfect: isPerfect(getDay(d)), badges: unlocked(summary()) };
+  // a category levelled up (Training Lv 3 → 4 …)
+  const cl = catLevels(); if (!catSnap) catSnap = cl;
+  CATS.forEach(k => { if (cl[k] > catSnap[k]) { const S = STATS[k]; celebrate({ kind: 'lvl cat', art: medal({ c: S.c, ic: S.ic }), kick: `${S.n} level up!`, title: `${S.n} Lv ${cl[k]}`, txt: catLine(k, cl[k]), sfx: SFX.level, confetti: true }); } });
+  catSnap = cl;
   if (after.perfect && !before.perfect) celebrate({ art: chestArt(), kick: 'Daily chest opened', title: 'Perfect day!', txt: `Every quest done. +${PERFECT_BONUS} bonus XP.`, sfx: SFX.chest });
   won.forEach(g => celebrate(goalWin(g)));
-  if (after.L > before.L) celebrate({ art: avatarArt(after.L), kick: 'Level up', title: `Level ${after.L}`, txt: `You’re now a ${title(after.L)}.${TIERS.some(x => x[0] === after.L) ? ` Your frame upgraded to ${tierOf(after.L)[1]}!` : ''}`, sfx: SFX.level });
+  if (after.L > before.L) celebrate({ kind: 'lvl', art: avatarArt(after.L), kick: 'Level up!', title: `Level ${after.L}`, txt: `You’re now a ${title(after.L)}.${TIERS.some(x => x[0] === after.L) ? ` Your frame upgraded to ${tierOf(after.L)[1]}!` : ''}`, sfx: SFX.level });
   const fresh = BADGES.filter(b => after.badges.has(b.id) && !before.badges.has(b.id)).map(b => () => { toast(`Badge unlocked: ${b.n}`, { icon: medal(b) }); SFX.tick(); });
   if (showing) later.push(...fresh); else fresh.forEach((f, i) => setTimeout(f, i * 3300));
 }
+const catLine = (k, L) => ({ str: 'Your body thanks you. Keep moving!', vit: 'Fuelling yourself well. Nice!', int: 'Brain getting stronger every day.', art: 'Your creative side is growing.', soc: 'Your social skills are levelling up.', spi: 'Taking care of yourself pays off.' }[k] || 'Keep going!') + ` ${(L - 1) * 60} XP in total.`;
 const goalWin = g => ({ art: medal({ c: STATS[g.cat].c, ic: IC.star }), kick: 'Goal reached', title: g.name, txt: `+${g.reward} XP to ${STATS[g.cat].n}. Set the bar higher?`, sfx: SFX.chest });
 const chestArt = () => `<svg viewBox="0 0 32 32" style="width:96px;height:96px"><rect x="4" y="13" width="24" height="14" rx="3" fill="#ffb547"/><path d="M4 15a12 9 0 0 1 24 0z" fill="#ff8f6b" transform="rotate(-28 4 15)"/><rect x="14" y="16" width="4" height="5" rx="1" fill="#fff"/></svg>`;
 
@@ -1326,6 +1503,8 @@ $('sections').addEventListener('click', e => { const b = e.target.closest('[data
 
 /* ---------- log minutes pop-up ---------- */
 let logId = null, logVal = 30, logKind = '';
+const DIST_RX = /cardio|run|jog|walk|hike|cycl|bike|swim|row/i;
+const hasDist = (h, kind) => DIST_RX.test(h.name) || (!!kind && DIST_RX.test(kind));   // cardio, or a workout logged as a run/walk/ride
 function openLog(id) {
   const h = hab().find(x => x.id === id); if (!h) return; logId = id;
   const cur = (getDay(viewDate).done || {})[id] || 0; logVal = cur || h.target;
@@ -1335,6 +1514,7 @@ function openLog(id) {
   $('lTitle').textContent = h.name; $('lSub').textContent = `${h.target} min = +${h.xp} XP. Do more, earn more (up to 3×).`;
   const pre = [...new Set([15, 30, 45, 60, 90, h.target])].sort((a, b) => a - b);
   $('lPresets').innerHTML = pre.map(m => `<button type="button" data-min="${m}">${m} min</button>`).join('');
+  const dv = (getDay(viewDate).dist || {})[id]; $('lDistRow').hidden = !hasDist(h, logKind); $('lDist').value = dv || '';
   $('lDel').hidden = !cur; syncLog(); $('lsheet').hidden = false;
 }
 function syncLog() {
@@ -1343,16 +1523,23 @@ function syncLog() {
   document.querySelectorAll('#lPresets button').forEach(b => b.classList.toggle('on', +b.dataset.min === logVal));
   document.querySelectorAll('#lKinds button').forEach(b => b.classList.toggle('on', b.dataset.kind === logKind));
   $('lTitle').textContent = h.name + (logKind ? ' · ' + logKind : '');
+  $('lDistRow').hidden = !hasDist(h, logKind);
 }
 $('lKinds').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) { logKind = b.dataset.kind; syncLog(); } });
 $('lPresets').addEventListener('click', e => { const b = e.target.closest('[data-min]'); if (b) { logVal = +b.dataset.min; syncLog(); } });
 $('lMinus').onclick = () => { logVal = Math.max(5, logVal - 5); syncLog(); };
 $('lPlus').onclick = () => { logVal = Math.min(600, logVal + 5); syncLog(); };
+const stepDist = d => { const v = Math.max(0, Math.round(((parseFloat($('lDist').value) || 0) + d) * 10) / 10); $('lDist').value = v || ''; };
+$('lDMinus').onclick = () => stepDist(-0.5); $('lDPlus').onclick = () => stepDist(0.5);
 const closeLog = () => { $('lsheet').hidden = true; };
 $('lCancel').onclick = closeLog;
 $('lsheet').addEventListener('click', e => { if (e.target === $('lsheet')) closeLog(); });
-$('lform').addEventListener('submit', e => { e.preventDefault(); closeLog(); const v = logVal, k = logKind; setVal(logId, () => v, viewDate, k); });
-$('lDel').onclick = () => { closeLog(); setVal(logId, () => 0, viewDate, ''); };
+$('lform').addEventListener('submit', e => {
+  e.preventDefault(); closeLog(); const v = logVal, k = logKind, km = Math.round((parseFloat($('lDist').value) || 0) * 10) / 10;
+  if (!$('lDistRow').hidden) { const day = copyDay(viewDate), dist = { ...(day.dist || {}) }; if (km > 0) dist[logId] = km; else delete dist[logId]; days[viewDate] = { ...day, dist }; save('day-' + viewDate, days[viewDate]); }
+  setVal(logId, () => v, viewDate, k);
+});
+$('lDel').onclick = () => { closeLog(); const day = copyDay(viewDate); if (day.dist) { const dist = { ...day.dist }; delete dist[logId]; days[viewDate] = { ...day, dist }; } setVal(logId, () => 0, viewDate, ''); };
 
 /* ---------- calendar ticks on Today ---------- */
 $('sched').addEventListener('click', e => {
@@ -1369,6 +1556,7 @@ $('sched').addEventListener('click', e => {
 function spClick(e) {
   const b = e.target.closest('[data-sp]'); if (!b) return;
   startReal(); const d = viewDate, id = b.dataset.sp, ev = evs().find(x => x.id === id); if (!ev) return;
+  if (ev.win && spDone(ev, getDay(d))) { setEvents(evs().filter(x => x.id !== id).map(x => ({ ...x }))); SFX.undo(); return; }   // untick a fast log = back to its chip
   const before = { L: level(totals().t).L, perfect: isPerfect(getDay(d)), badges: unlocked(summary()), xp: dayTotal(days[d]) };
   const day = copyDay(d); day.sp[id] = !day.sp[id]; if (!day.sp[id]) delete day.sp[id];
   days[d] = finalize(day); save('day-' + d, days[d]);
@@ -1384,7 +1572,10 @@ $('sched').addEventListener('click', e => { if (e.target.closest('[data-sp]')) s
 /* ---------- mood + note (no XP) ---------- */
 /* ---------- journal page: write today, edit any day ---------- */
 $('jMood').addEventListener('click', e => { const b = e.target.closest('[data-mood]'); if (!b) return; const m = +b.dataset.mood; saveEntry(today(), { mood: getDay(today()).mood === m ? 0 : m }); SFX.soft(); });
-$('jSave').onclick = () => { saveEntry(today(), { note: $('jNote').value.trim() }); $('jwSaved').textContent = 'Saved ' + nowHM(); SFX.soft(); toast('Entry saved.'); };
+let jNoteT = null;   // the note saves by itself while you type
+const saveJNote = () => { clearTimeout(jNoteT); jNoteT = null; const v = $('jNote').value.trim(); if (v === (getDay(today()).note || '')) return; saveEntry(today(), { note: v }); $('jwSaved').textContent = '✓ Saved'; };
+$('jNote').addEventListener('input', () => { $('jwSaved').textContent = ''; clearTimeout(jNoteT); jNoteT = setTimeout(saveJNote, 900); });
+$('jNote').addEventListener('blur', saveJNote);
 let jDay = null, jMoodSel = 0;
 function openEntry(d) {
   jDay = d; const x = getDay(d); jMoodSel = x.mood || 0;
@@ -1417,7 +1608,7 @@ $('month').addEventListener('click', e => { const b = e.target.closest('[data-da
 function openDay(d) {
   const t = today(), list = specialsOn(d).filter(e => e.src !== 'log');
   $('dsTitle').textContent = d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : fmtDay(d);
-  $('dsEvents').innerHTML = list.length ? `<span class="lbl">Events</span>` + list.map(e => `<button class="evcard" data-eedit="${esc(e.id)}"><span class="et">${e.time ? esc(e.time) : 'All day'}</span><div><div class="en">${esc(e.name)}</div>${e.note ? `<div class="ex">${esc(e.note)}</div>` : ''}</div><span class="chev">›</span></button>`).join('') : `<p class="muted">Nothing planned${d < t ? '' : ' yet'}.</p>`;
+  $('dsEvents').innerHTML = list.length ? `<span class="lbl">Events</span>` + list.map(e => `<button class="evcard" data-eedit="${esc(e.id)}"><span class="et">${e.time ? esc(e.time) : 'All day'}</span><div><div class="en">${e.imp ? '<span class="dltag imp">Important</span> ' : ''}${e.dl ? '<span class="dltag">Deadline</span> ' : ''}${esc(e.name)}</div>${e.note ? `<div class="ex">${esc(e.note)}</div>` : ''}</div><span class="chev">›</span></button>`).join('') : `<p class="muted">Nothing planned${d < t ? '' : ' yet'}.</p>`;
   $('dsAdd').hidden = d < t;
   $('dsSum').innerHTML = d < t ? daySummary(d) : '';
   $('dsheet').hidden = false;
@@ -1433,7 +1624,7 @@ function openEvent(id) {
   eId = id; const ev = id ? evs().find(x => x.id === id) : { name: '', date: calSel, time: '', cat: 'int', xp: 30, remind: true, note: '' };
   $('eTitle').textContent = id ? 'Edit calendar event' : 'New calendar event';
   $('eName').value = ev.name; $('eDate').value = ev.date; $('eTime').value = ev.time || ''; setRadio('eCat', ev.cat || 'int'); setRadio('eXp', SP_XP.includes(ev.xp) ? ev.xp : 30);
-  $('eRem').checked = ev.remind !== false; $('eNote').value = ev.note || '';
+  $('eRem').checked = ev.remind !== false; $('eNote').value = ev.note || ''; setRadio('eKind', ev.imp ? 'imp' : ev.dl ? 'dl' : ''); 
   $('eDel').hidden = !id; $('esheet').hidden = false; setTimeout(() => $('eName').focus(), 50);
 }
 const closeEvent = () => { $('esheet').hidden = true; };
@@ -1443,11 +1634,11 @@ $('esheet').addEventListener('click', e => { if (e.target === $('esheet')) close
 function setEvents(list) { events = list; save('events', { list }); for (const d in days) days[d] = finalize({ ...days[d] }); render(); }
 $('eform').addEventListener('submit', e => {
   e.preventDefault();
-  const q = { name: $('eName').value.trim() || 'Calendar quest', date: $('eDate').value || today(), time: $('eTime').value, cat: radio('eCat'), xp: +radio('eXp'), remind: $('eRem').checked, note: $('eNote').value.trim() };
+  const q = { name: $('eName').value.trim() || 'Calendar quest', date: $('eDate').value || today(), time: $('eTime').value, cat: radio('eCat'), xp: +radio('eXp'), remind: $('eRem').checked, note: $('eNote').value.trim(), dl: radio('eKind') === 'dl', imp: radio('eKind') === 'imp' };
   const list = evs().map(x => ({ ...x }));
   if (eId) { const i = list.findIndex(x => x.id === eId); list[i] = { ...list[i], ...q }; } else list.push({ id: 'e' + Date.now().toString(36), ...q });
   calSel = q.date; calMonth = q.date.slice(0, 7); setEvents(list); closeEvent(); SFX.tick(); openDay(q.date);
-  if (q.remind && q.time) askNotify();
+  if ((q.remind && q.time) || q.dl || q.imp) askNotify();
   toast(q.date === today() ? 'Added to today’s reminders.' : `Added to ${fmtDay(q.date, { weekday: 'long', day: 'numeric', month: 'short' })}.`);
 });
 $('eDel').onclick = () => { const d = (evs().find(x => x.id === eId) || {}).date; const list = evs().filter(x => x.id !== eId); setEvents(list); closeEvent(); toast('Event deleted.'); if (d) openDay(d); };
@@ -1549,13 +1740,17 @@ function ping(title, body) {
   try { if (notifState() === 'granted') new Notification(title, { body, tag: title + body }); } catch (e) {}
 }
 // check every 20 s: fire each reminder once, at (or just after) its time
-const fired = new Set(JSON.parse(sessionStorage.getItem('lul-fired') || '[]'));
+let fired; try { fired = new Set(JSON.parse(localStorage.getItem('lul-fired') || '[]').filter(k => k.endsWith(today()))); } catch (e) { fired = new Set(); }   // remembered across app opens, so a ping never repeats the same day
 function checkReminders() {
   const t = today(), now = nowHM(), day = getDay(t);
   const due = [];
   for (const e of remsOn(t)) if (e.remind !== false && e.time && e.time <= now && !(day.ev || {})[e.id]) due.push({ k: 'r' + e.id + t, time: e.time, title: e.name, body: e.note || `It’s ${e.time}` });
   for (const e of specialsOn(t)) if (e.remind !== false && e.time && e.time <= now && !spDone(e, day)) due.push({ k: 'e' + e.id + t, time: e.time, title: e.name, body: e.note || `It’s ${e.time}` });
   if (hero.qrem) for (const h of hab()) if (h.time && h.time <= now && prog(h, day) < 1) due.push({ k: 'q' + h.id + t, time: h.time, title: `Quest: ${h.name}`, body: `+${h.xp} XP waiting` });
+  for (const e of evs()) {   // "coming up" pings each morning in the days before an event
+    if (!(e.dl || e.imp) || spDone(e, days[e.date])) continue; const n = daysBetween(t, e.date);
+    if (n >= 1 && n <= 7 && now >= '09:00') due.push({ k: 'p' + e.id + t, time: now, title: `${e.imp ? '★ ' : ''}${e.name} ${n === 1 ? 'is tomorrow' : `in ${n} days`}`, body: `${e.dl ? 'Deadline' : 'Coming up'} on ${fmtDay(e.date, { weekday: 'long', day: 'numeric', month: 'short' })}${e.time ? ' at ' + e.time : ''}` });
+  }
   for (const d of due) {
     if (fired.has(d.k)) continue; fired.add(d.k);
     const [hh, mm] = now.split(':').map(Number), mins = hh * 60 + mm;
@@ -1563,7 +1758,7 @@ function checkReminders() {
     if (mins - (eh * 60 + em) > 15) continue;          // only ping if we're within 15 min of the time
     ping(d.title, d.body); SFX.ding(); buzz([80, 60, 80]); toast(`Reminder: ${d.title}`);
   }
-  try { sessionStorage.setItem('lul-fired', JSON.stringify([...fired])); } catch (e) {}
+  try { localStorage.setItem('lul-fired', JSON.stringify([...fired].filter(k => k.endsWith(t)))); } catch (e) {}
   if (tab === 'today') renderSched();
 }
 
@@ -1618,7 +1813,7 @@ $('fresh').onclick = () => { if (demo) startReal(); else toast('You’re already
 const restoreDefaults = () => { if (!confirm('Restore the default daily quests? Your own daily tasks will be replaced.')) return; lastDel = null; setHabits(DEF.map(h => ({ ...h }))); toast('Default quests restored.'); };
 $('reset').onclick = restoreDefaults; $('reset2').onclick = restoreDefaults;
 
-$('fStat').innerHTML = CATS.map(k => `<label><input type="radio" name="fStat" value="${k}"><span><i style="background:${STATS[k].c}"></i>${STATS[k].n}</span></label>`).join('');
+$('fStat').innerHTML = CATS.map(k => `<label style="--c:${STATS[k].c}"><input type="radio" name="fStat" value="${k}"><span><i style="background:${STATS[k].c}"></i>${STATS[k].n}</span></label>`).join('');
 $('fXp').innerHTML = XP_STEPS.map(x => `<label><input type="radio" name="fXp" value="${x}"><span>+${x}</span></label>`).join('');
 let target = 8, editIdx = -1;
 function syncType() {
@@ -1636,7 +1831,7 @@ function openLogEdit(id) {   // edit or delete a one-off log straight from its t
   const e = evs().find(x => x.id === id); if (!e) return;
   openSheet(-1, true, 'once', e.cat); editLog = id;
   $('sheetTitle').textContent = 'Edit log'; $('fName').value = e.name; $('fTime').value = e.time || '';
-  logMin = e.mins || e.xp || 30; syncXpPrev(); $('fDoneRow').hidden = true; $('fDel').hidden = false; renderPresets();
+  logMin = e.mins || e.xp || 30; syncXpPrev(); $('fDoneRow').hidden = true; $('fDel').hidden = false; renderPresets(); syncFDist(); $('fDist').value = e.km || '';
 }
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-logedit]'); if (b) { ev.stopPropagation(); openLogEdit(b.dataset.logedit); } });
 
@@ -1650,32 +1845,59 @@ const PRESETS = {   // only small everyday things that you just tick off (+5 XP 
   soc: ['Called a friend', 'Texted someone back'],
   spi: ['Brushed teeth (morning)', 'Brushed teeth (night)', 'Skin care', 'Shower', 'Bath']
 };
+const myQuick = cat => ((hero.quick || {})[cat] || []);
 function renderPresets() {
-  const once = sheetFromToday && radio('fFreq') === 'once' && !editLog, cat = radio('fStat') || 'spi', list = PRESETS[cat] || [];
-  $('fPresets').hidden = !once || !list.length; if ($('fPresets').hidden) return;
+  $('fPresets').hidden = true; return;   // fast log lives on Today now
+  $('fPresets').hidden = !once; if (!once) return;
   const done = new Set(logsOn(viewDate).filter(e => e.cat === cat).map(e => e.name.toLowerCase()));
-  $('fPresets').innerHTML = `<div class="prechips">${list.filter(n => !done.has(n.toLowerCase())).map(n => `<button type="button" class="prechip" data-pre="${esc(n)}"><em>+${QUICK_XP}</em>${esc(n)}</button>`).join('')}</div>`;
-  if (!$('fPresets').querySelector('.prechip')) $('fPresets').hidden = true;
+  const chip = (n, mine) => done.has(n.toLowerCase()) ? '' : `<button type="button" class="prechip" data-pre="${esc(n)}"><em>+${QUICK_XP}</em>${esc(n)}${mine ? `<i data-qdel="${esc(n)}" aria-label="Remove ${esc(n)}">✕</i>` : ''}</button>`;
+  $('fPresets').innerHTML = `<div class="prechips">${(PRESETS[cat] || []).map(n => chip(n)).join('')}${myQuick(cat).map(n => chip(n, true)).join('')}<button type="button" class="prechip addq" id="qAddBtn">+ New +5 shortcut</button></div>
+    <div class="qadd" id="qAddBox" hidden><input id="qAddName" maxlength="30" placeholder="Name it, e.g. Made my bed"><button type="button" class="iconbtn" id="qAddSave" aria-label="Add">+</button></div>`;
 }
 function quickLog(name, cat, xp) {
   const ev = { id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), src: 'log', name, date: viewDate, time: '', cat, mins: 0, xp, remind: false, note: '' };
   setEvents([...evs().map(x => ({ ...x })), ev]); closeSheet();
   setTimeout(() => { const b = document.querySelector(`[data-sp="${ev.id}"]`); if (b) b.click(); }, 50);
 }
-$('fPresets').addEventListener('click', e => { const b = e.target.closest('[data-pre]'); if (b) quickLog(b.dataset.pre, radio('fStat'), QUICK_XP); });
+$('fPresets').addEventListener('click', e => {
+  const cat = radio('fStat') || 'spi';
+  const del = e.target.closest('[data-qdel]');
+  if (del) { e.stopPropagation(); hero = { ...hero, quick: { ...(hero.quick || {}), [cat]: myQuick(cat).filter(n => n !== del.dataset.qdel) } }; save('hero', hero); renderPresets(); return; }
+  if (e.target.closest('#qAddBtn')) { $('qAddBox').hidden = false; $('qAddName').focus(); return; }
+  if (e.target.closest('#qAddSave')) { addQuick(cat); return; }
+  const b = e.target.closest('[data-pre]'); if (b) quickLog(b.dataset.pre, cat, QUICK_XP);
+});
+$('fPresets').addEventListener('keydown', e => { if (e.target.id === 'qAddName' && e.key === 'Enter') { e.preventDefault(); addQuick(radio('fStat') || 'spi'); } });
+function addQuick(cat) {   // your own +5 one-tap thing for this category
+  const n = ($('qAddName').value || '').trim(); if (!n) { $('qAddName').focus(); return; }
+  if (![...(PRESETS[cat] || []), ...myQuick(cat)].some(x => x.toLowerCase() === n.toLowerCase())) { hero = { ...hero, quick: { ...(hero.quick || {}), [cat]: [...myQuick(cat), n] } }; save('hero', hero); }
+  renderPresets(); toast(`Added “${n}”. Tap it to log +${QUICK_XP} XP.`);
+}
 $('fStat').addEventListener('change', renderPresets);
 
+const syncFDist = () => {
+  const once = sheetFromToday && radio('fFreq') === 'once', k = radio('fStat') || 'str';
+  $('fDistRow').hidden = !(once && k === 'str');
+  $('qform').classList.toggle('logmode', !!once); $('qform').style.setProperty('--lc', STATS[k].c);
+  if (once && !editLog) $('sheetTitle').textContent = `Log in ${STATS[k].n}`;
+  const sb = $('qform').querySelector('button[type=submit]'); sb.textContent = once ? `Save · +${logMin} XP` : 'Save';
+};   // distance for one-off training logs
+document.querySelectorAll('input[name=fStat]').forEach(r => r.addEventListener('change', syncFDist));
+const stepFDist = d => { const v = Math.max(0, Math.round(((parseFloat($('fDist').value) || 0) + d) * 10) / 10); $('fDist').value = v || ''; };
+$('fDMinus').onclick = () => stepFDist(-0.5); $('fDPlus').onclick = () => stepFDist(0.5);
+const fKm = () => $('fDistRow').hidden ? 0 : Math.round((parseFloat($('fDist').value) || 0) * 10) / 10;
 function syncFreq() {
   const once = sheetFromToday && radio('fFreq') === 'once';
   $('fTypeWrap').hidden = once; $('fDoneRow').hidden = !once;
   $('fFreqHelp').textContent = once ? `Only on ${viewDate === today() ? 'today' : fmtDay(viewDate, { weekday: 'long', day: 'numeric', month: 'short' })}. It won’t come back tomorrow.` : 'Shows up on Today every day. Manage these under You → Your quests.';
   $('fMinRow').hidden = !once; $('fXpRow').hidden = once;
+  syncFDist();
   $('fXp').innerHTML = XP_STEPS.map(x => `<label><input type="radio" name="fXp" value="${x}"><span>+${x}</span></label>`).join('');
   setRadio('fXp', 10); logMin = 30; syncXpPrev(); renderPresets();
 }
 document.querySelectorAll('input[name=fFreq]').forEach(r => r.addEventListener('change', syncFreq));
 function syncXpPrev() {
-  $('fMinVal').textContent = logMin; $('fXpPrev').textContent = `+${logMin} XP`;
+  $('fMinVal').textContent = logMin; $('fXpPrev').textContent = `+${logMin} XP`; if ($('qform').classList.contains('logmode')) $('qform').querySelector('button[type=submit]').textContent = `Save · +${logMin} XP`;
   $('fMinPre').innerHTML = LOG_MINS.map(m => `<button type="button" data-fmin="${m}" class="${m === logMin ? 'on' : ''}">${m} min</button>`).join('');
 }
 $('fMinPre').addEventListener('click', e => { const b = e.target.closest('[data-fmin]'); if (b) { logMin = +b.dataset.fmin; syncXpPrev(); } });
@@ -1683,7 +1905,7 @@ $('fMinus').onclick = () => { logMin = Math.max(5, logMin - 5); syncXpPrev(); };
 $('fPlus').onclick = () => { logMin = Math.min(600, logMin + 5); syncXpPrev(); };
 function openSheet(i, fromToday = false, freq = 'daily', cat) {
   editLog = null;
-  sheetFromToday = fromToday && i < 0; $('fFreqRow').hidden = true;
+  sheetFromToday = fromToday && i < 0; $('fFreqRow').hidden = true; $('fDist').value = '';
   setRadio('fFreq', sheetFromToday ? 'once' : 'daily'); $('fDone').checked = true; $('fOnceLbl').textContent = viewDate === today() ? 'Just today' : 'Just this day';
   if (sheetFromToday) syncFreq(); else { $('fTypeWrap').hidden = false; $('fMinRow').hidden = true; $('fXpRow').hidden = false; $('fXp').innerHTML = XP_STEPS.map(x => `<label><input type="radio" name="fXp" value="${x}"><span>+${x}</span></label>`).join(''); }
   editIdx = i; const h = i >= 0 ? hab()[i] : { name: '', stat: cat || 'str', type: 'check', target: 8, xp: 10, time: '' };
@@ -1693,7 +1915,7 @@ function openSheet(i, fromToday = false, freq = 'daily', cat) {
   target = h.type === 'check' ? 8 : h.target; syncType();
   $('fName').placeholder = sheetFromToday ? 'What did you do?' : 'e.g. Stretch';
   $('fDel').hidden = i < 0; $('sheet').hidden = false; setTimeout(() => $('fName').focus(), 50);
-  renderPresets();
+  renderPresets(); syncFDist();
 }
 const closeSheet = () => { $('sheet').hidden = true; };
 $('hlist').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) openSheet(+b.dataset.edit); });
@@ -1704,12 +1926,12 @@ $('qform').addEventListener('submit', e => {
   e.preventDefault();
   if (editLog) {
     const mins = logMin;
-    setEvents(evs().map(x => x.id === editLog ? { ...x, name: $('fName').value.trim() || 'Log', time: $('fTime').value, cat: radio('fStat'), mins, xp: mins } : { ...x }));
+    setEvents(evs().map(x => x.id === editLog ? { ...x, name: $('fName').value.trim() || 'Log', time: $('fTime').value, cat: radio('fStat'), mins, xp: mins, km: fKm() || undefined } : { ...x }));
     closeSheet(); SFX.soft(); toast('Log updated.'); return;
   }
   if (sheetFromToday && radio('fFreq') === 'once') {   // a one-off quest is stored like a calendar quest for that day
     const mins = logMin;
-    const ev = { id: 'e' + Date.now().toString(36), src: 'log', name: $('fName').value.trim() || 'Log', date: viewDate, time: $('fTime').value, cat: radio('fStat'), mins, xp: mins, remind: !$('fDone').checked && !!$('fTime').value, note: '' };
+    const ev = { id: 'e' + Date.now().toString(36), src: 'log', name: $('fName').value.trim() || 'Log', date: viewDate, time: $('fTime').value, cat: radio('fStat'), mins, xp: mins, km: fKm() || undefined, remind: !$('fDone').checked && !!$('fTime').value, note: '' };
     setEvents([...evs().map(x => ({ ...x })), ev]); closeSheet();
     if ($('fDone').checked) { setTimeout(() => { const b = document.querySelector(`[data-sp="${ev.id}"]`); if (b) b.click(); }, 50); }
     else { SFX.tick(); toast(viewDate === today() ? 'Logged for today. Tick it off when it’s done.' : 'Logged for that day.'); }
@@ -1732,12 +1954,16 @@ $('tbtn').onclick = () => { if (!lastDel) return;
    GOALS PAGE + GOAL POP-UP
    ===================================================== */
 let gIdx = -1, gTarget = 10;
+// the reward follows the size of the goal: more steps = more XP (weekly steps count a bit more, since they reset faster)
+// bigger goals pay more per step (target^1.2), so being ambitious is worth it
+function goalXP(target, period, kind) { return Math.max(20, Math.min(600, 5 * Math.round(Math.pow(target, 1.2) * (kind === 'manual' ? 5 : period === 'week' ? 10 : 8) / 5))); }
+const gMax = () => radio('gKind') === 'manual' ? 365 : radio('gPer') === 'week' ? 7 : 31;   // a week has 7 days, a month 31
 function setGoals(list) { goalsList = list; save('goals', { list }); render(); }
 $('gCat').innerHTML = CATS.map(k => `<label><input type="radio" name="gCat" value="${k}"><span><i style="background:${STATS[k].c}"></i>${STATS[k].n}</span></label>`).join('');
-$('gRew').innerHTML = REWARDS.map(x => `<label><input type="radio" name="gRew" value="${x}"><span>+${x} XP</span></label>`).join('');
 function syncGoal() {
   const q = radio('gKind') === 'quest', per = radio('gPer');
-  $('gQuestRow').hidden = !q; $('gDeadRow').hidden = q; $('gTarget').textContent = gTarget;
+  gTarget = Math.min(gTarget, gMax());
+  $('gQuestRow').hidden = !q; $('gDeadRow').hidden = q; $('gTarget').textContent = gTarget; $('gRewTxt').textContent = `+${goalXP(gTarget, radio('gPer'), radio('gKind'))} XP when reached`;
   $('gUnit').textContent = q ? `days ${per === 'week' ? 'a week' : 'a month'}` : 'in total';
   const h = hab().find(x => x.id === $('gQuest').value);
   if (q && h && gIdx < 0 && !$('gName').dataset.typed) $('gName').value = `${h.name} ${gTarget}× ${per === 'week' ? 'this week' : 'this month'}`;
@@ -1748,12 +1974,12 @@ document.querySelectorAll('input[name=gCat]').forEach(r => r.addEventListener('c
 $('gQuest').addEventListener('change', syncGoal);
 $('gName').addEventListener('input', () => $('gName').dataset.typed = '1');
 $('gMinus').onclick = () => { gTarget = Math.max(1, gTarget - 1); syncGoal(); };
-$('gPlus').onclick = () => { gTarget = Math.min(365, gTarget + 1); syncGoal(); };
+$('gPlus').onclick = () => { gTarget = Math.min(gMax(), gTarget + 1); syncGoal(); };
 function openGoal(i) {
   gIdx = i; const g = i >= 0 ? gls()[i] : { name: '', cat: 'str', kind: 'quest', quest: '', period: 'month', target: 10, reward: 100, deadline: '' };
   $('gTitle').textContent = i >= 0 ? 'Edit goal' : 'New goal';
   $('gName').value = g.name; delete $('gName').dataset.typed; if (i >= 0) $('gName').dataset.typed = '1';
-  setRadio('gCat', g.cat); setRadio('gKind', g.kind); setRadio('gPer', g.period || 'month'); setRadio('gRew', REWARDS.includes(g.reward) ? g.reward : 100);
+  setRadio('gCat', g.cat); setRadio('gKind', g.kind); setRadio('gPer', g.period || 'month');
   fillQuestSelect(g.cat, g.quest); $('gDead').value = g.deadline || ''; gTarget = g.target; $('gDel').hidden = i < 0;
   syncGoal(); $('gsheet').hidden = false; setTimeout(() => $('gName').focus(), 50);
 }
@@ -1763,9 +1989,9 @@ $('gCancel').onclick = closeGoal;
 $('gsheet').addEventListener('click', e => { if (e.target === $('gsheet')) closeGoal(); });
 $('gform').addEventListener('submit', e => {
   e.preventDefault();
-  const kind = radio('gKind'), q = { name: $('gName').value.trim() || 'My goal', cat: radio('gCat'), kind, quest: kind === 'quest' ? $('gQuest').value : '', period: radio('gPer'), target: gTarget, reward: +radio('gRew'), deadline: kind === 'manual' ? $('gDead').value : '' };
+  const kind = radio('gKind'), q = { name: $('gName').value.trim() || 'My goal', cat: radio('gCat'), kind, quest: kind === 'quest' ? $('gQuest').value : '', period: radio('gPer'), target: gTarget, reward: goalXP(gTarget, radio('gPer'), kind), deadline: kind === 'manual' ? $('gDead').value : '' };
   const list = gls().map(g => ({ ...g }));
-  if (gIdx >= 0) list[gIdx] = { ...list[gIdx], ...q }; else list.push({ id: 'g' + Date.now().toString(36), count: 0, claimed: {}, ...q });
+  if (gIdx >= 0) list[gIdx] = { ...list[gIdx], ...q }; else list.push({ id: 'g' + Date.now().toString(36), count: 0, claimed: {}, made: today(), ...q });
   setGoals(list); closeGoal(); toast(gIdx >= 0 ? 'Goal updated.' : 'New goal set. Go get it!'); SFX.tick();
   const before = { L: level(totals().t).L, perfect: true, badges: unlocked(summary()) }; const won = claimGoals(); if (won.length) { render(); afterGain(before, today(), won); }
 });
