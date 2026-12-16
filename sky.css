@@ -54,7 +54,8 @@
 
 /* section headings sitting on the blue */
 :root[data-skin=sky] .checkhd b, :root[data-skin=sky] .sechd h2, :root[data-skin=sky] .cathead b { font-family: var(--display); font-stretch: 70%; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; font-size: 22px; color: var(--onbg); text-shadow: none; }
-:root[data-skin=sky] .checkhd .linkbtn, :root[data-skin=sky] .cathead .ccount, :root[data-skin=sky] .checkhd .schct { color: var(--onbg); background: var(--tint); }
+:root[data-skin=sky] .cathead .ccount, :root[data-skin=sky] .checkhd .schct { color: var(--onbg); background: var(--tint); }
+:root[data-skin=sky] .checkhd .linkbtn { color: var(--onbg); background: none; border: 0; box-shadow: none; padding: 6px 2px; }
 :root[data-skin=sky] .ckic, :root[data-skin=sky] .shic, :root[data-skin=sky] .cdot { background: var(--tint) !important; box-shadow: none !important; }
 :root[data-skin=sky] .ckic svg, :root[data-skin=sky] .shic svg { stroke: var(--onbg); }
 :root[data-skin=sky] .cdot svg { fill: var(--c); }
@@ -172,3 +173,44 @@
 /* tab bar: light sky tint */
 :root[data-skin=sky] .tabs { background: light-dark(#eaf3fb, #0d2033); }
 :root[data-skin=sky] .tabs button[aria-current=page] svg { background: light-dark(#fff, rgb(14 123 193 / .3)); }
+
+/* ---------- You: profile card matches the blue hero card ---------- */
+:root[data-skin=sky] .profcard { background: var(--card); padding: 10px 10px 14px; }
+:root[data-skin=sky] .profcard .youhead { background: var(--sky); color: #fff; border-radius: 16px; padding: 18px 16px; gap: 16px; align-items: center; }
+:root[data-skin=sky] .profcard #yname { font-family: var(--display); font-stretch: 62%; font-weight: 900; text-transform: uppercase; font-size: 32px; color: #fff; line-height: 1; }
+:root[data-skin=sky] .profcard #ytier { color: rgb(255 255 255 / .82); font-weight: 600; margin: 4px 0 10px; }
+:root[data-skin=sky] .profcard .yav .av, :root[data-skin=sky] .profcard .yav img { box-shadow: 0 0 0 4px #fff, 0 8px 20px -8px rgb(0 0 0 / .35); }
+:root[data-skin=sky] .profcard .ystreak { background: var(--scarlet); color: #fff; }
+:root[data-skin=sky] .profcard .ystreak svg { fill: #fff; }
+:root[data-skin=sky] .profcard .ystreak span { opacity: .85; }
+:root[data-skin=sky] .profcard .ystreak.off { background: rgb(255 255 255 / .16); color: #fff; } :root[data-skin=sky] .profcard .ystreak.off svg { fill: #fff; }
+:root[data-skin=sky] .profcard .xpbar { background: rgb(255 255 255 / .22); box-shadow: none; height: 10px; }
+:root[data-skin=sky] .profcard .xpbar i { background: var(--cloud); box-shadow: none; }
+:root[data-skin=sky] .profcard .editprof { background: #fff; color: var(--sky); box-shadow: none; border-radius: 10px; margin-top: 12px; }
+:root[data-skin=sky] .profcard .editprof svg { stroke: var(--sky); }
+:root[data-skin=sky] .profcard .profstats { padding: 14px 6px 0; border-top: 0; }
+:root[data-skin=sky] .profcard .pslbl { color: var(--mute); }
+:root[data-skin=sky] .profcard .ring { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+:root[data-skin=sky] .profcard .ring .b { stroke: light-dark(#edf2f7, rgb(255 255 255 / .1)); }
+:root[data-skin=sky] .profcard .ring .n { color: var(--ink); }
+:root[data-skin=sky] .profcard .ring .lv { font-family: var(--display); font-stretch: 75%; color: var(--c); }
+:root[data-skin=sky] .nums .num { background: var(--card); border: 1px solid var(--line); }
+:root[data-skin=sky] .nums .num b, :root[data-skin=sky] .nums .num .v { font-family: var(--display); font-stretch: 75%; color: var(--c); }
+:root[data-skin=sky] .weekcard .wcol .bar { background: var(--sky); }
+:root[data-skin=sky] .weekcard .wcol.now .bar { background: var(--scarlet); }
+:root[data-skin=sky] .weekcard .wcol.zero .bar { background: light-dark(#edf2f7, rgb(255 255 255 / .1)); }
+:root[data-skin=sky] .hdadd { background: var(--scarlet); }
+
+/* less white: soft sky-blue cards, mood card from blue into blush */
+:root[data-skin=sky] { --card: light-dark(#f3f8fd, #12263d); }
+:root[data-skin=sky] .questbanner, :root[data-skin=sky] .watercard, :root[data-skin=sky] .goal2, :root[data-skin=sky] .thcard, :root[data-skin=sky] .profcard, :root[data-skin=sky] .sched {
+  background: linear-gradient(180deg, light-dark(#e6f1fb, #12263d) 0%, light-dark(#f3f8fd, #12263d) 65%);
+}
+:root[data-skin=sky] .moodcard {
+  background: linear-gradient(160deg, light-dark(#cfe5f8, #122a44) 0%, light-dark(#e9f1fa, #12263d) 50%, light-dark(#f8d9dc, #2a1f33) 100%);
+  border-color: light-dark(#cfe0f0, #22405f);
+}
+:root[data-skin=sky] .moodcard textarea { background: light-dark(rgb(255 255 255 / .65), rgb(255 255 255 / .06)); border: 1px solid light-dark(rgb(14 123 193 / .15), rgb(255 255 255 / .1)); }
+:root[data-skin=sky] .moodcard .symchips button:not(.on):not([aria-pressed=true]) { background: light-dark(rgb(255 255 255 / .7), rgb(255 255 255 / .06)); }
+:root[data-skin=sky] .moodcard .jmore { background: light-dark(rgb(255 255 255 / .6), rgb(255 255 255 / .06)); }
+:root[data-skin=sky] .stat3 .s3top em { font-family: var(--display); font-stretch: 75%; }

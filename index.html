@@ -83,7 +83,7 @@
         </div>
       </div>
       <div class="hform">
-        <div class="hfhead"><b>Your form</b><span>Last 2 weeks · drops if you skip</span></div>
+        <div class="hfhead"><b>Your form</b><span>Last 2 weeks</span></div>
         <div id="form"></div>
       </div>
     </div>
@@ -96,6 +96,9 @@
     <div id="dlWrap" hidden><div class="checkhd dlhd" id="dlHead"></div><div class="dlcard" id="dlList"></div></div>
 
     <!-- the main event: today's quest log. Everything quest-related lives inside this zone -->
+    <!-- water: its own card, above the daily quests -->
+    <div id="waterBox"></div>
+
     <section class="questzone" aria-label="Daily quests">
     <div class="questbanner">
       <div class="qbtop">
@@ -107,7 +110,6 @@
     </div>
     <div class="demo" id="demo" hidden>Example progress. Log a quest to start your own.</div>
     <div id="sections"></div>
-    <button class="managelink" data-manage><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add or change your daily tasks</button>
     </section>
 
     <!-- mood check-in (separate from XP) -->
@@ -305,10 +307,12 @@
     </div>
     <div class="nums" id="nums"></div>
 
-    <div class="sechd" style="--h1:#ff7f5c;--h2:#ec6fb3"><span class="shic"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></span><h2>Your daily tasks</h2><span class="pilltag">Every day</span></div>
-    <button class="newbtn top" id="add" style="--nc:#ff7f5c"><span class="np">+</span>New daily task</button>
+    <div class="sechd" style="--h1:#ff7f5c;--h2:#ec6fb3"><span class="shic"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></span><h2>Your daily tasks</h2><button class="hdadd" id="add" aria-label="New daily task"><span>+</span>New</button></div>
+    <button class="htoggle" id="hToggle" aria-expanded="false" aria-controls="hBody"><span id="hToggleTxt">Show your daily tasks</span><em><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></em></button>
+    <div id="hBody" hidden>
     <ul class="hlist" id="hlist"></ul>
     <button class="restorebtn" id="reset2"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>Restore default quests</button>
+    </div>
 
     <div class="sechd" style="--h1:#ffb547;--h2:#ff8f6b"><span class="shic"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-3 5 3-1.5-8"/></svg></span><h2>Badges</h2><span class="pilltag" id="badgeCount"></span></div>
     <div class="badges" id="badges"></div>
@@ -614,9 +618,10 @@
     </div>
     <label class="srow plain" for="fDone" id="fDoneRow" hidden><span>Already done? <small class="muted">Get the XP right away</small></span><input type="checkbox" id="fDone" class="switch"></label>
     <div id="fPresets" hidden></div>
+    <div id="fFast"></div>
     <label class="lbl" for="fName">Name</label>
     <input id="fName" maxlength="40" placeholder="e.g. Stretch" required>
-    <span class="lbl">Category</span>
+    <span class="lbl" id="fStatLbl">Category</span>
     <div class="chips" id="fStat"></div>
     <div id="fTypeWrap"><span class="lbl">How do you log it?</span>
     <div class="seg three">

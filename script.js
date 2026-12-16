@@ -119,10 +119,12 @@ let viewDate = today(), store = null, col = null, lastDel = null, tab = 'today';
 const pend = {}; let flushT = null, chain = Promise.resolve();
 const hab = () => habits || DEF;
 // goal XP is worked out from the goal's size; goals already reached before keep what they paid out, so past XP doesn't change
-const gls = () => (goalsList || DEF_GOALS).map(g => Object.keys(g.claimed || {}).length ? g : { ...g, reward: goalXP(g.target, g.period, g.kind) });
-const evs = () => events || DEF_EVENTS;
-const rms = () => rems || DEF_REMS;
-const tds = () => todos || DEF_TODOS;
+const gls = () => (goalsList || []).map(   // no example goals: you start with an empty list
+  g => Object.keys(g.claimed || {}).length ? g : { ...g, reward: goalXP(g.target, g.period, g.kind) });
+// a new account starts with an empty calendar, reminders and to-do list (no examples)
+const evs = () => events || [];
+const rms = () => rems || [];
+const tds = () => todos || [];
 const getDay = d => days[d] || { date: d, done: {} };
 const copyDay = d => { const x = getDay(d); return { ...x, date: d, done: { ...(x.done || {}) }, kind: { ...(x.kind || {}) }, ev: { ...(x.ev || {}) }, sp: { ...(x.sp || {}) } }; };
 
@@ -339,13 +341,13 @@ function renderToday() {
     $('qsub').innerHTML = !all ? '<span class="qchip">Add your first quest</span>' : `<span class="qchip ${dn === all ? 'all' : ''}">${dn === all ? `All ${all} done` : `${dn} of ${all} done`}</span><span class="qchip xp">+${xpD} XP${viewDate === t ? ' today' : ''}</span>`;
     $('qbfill').style.width = (all ? 100 * dn / all : 0) + '%'; }
 
-  let html = waterCard(day);
+  $('waterBox').innerHTML = waterCard(day); let html = '';
   const sp = specialsOn(viewDate), wq = waterQuest();
   for (const k of CATS) {
     const g = list.filter(h => h.stat === k && h !== wq).sort((a, b) => (a.time || '99').localeCompare(b.time || '99')), extra = sp.filter(e => (e.cat || 'int') === k && e.src === 'log');
     const S = STATS[k], n = g.filter(h => prog(h, day) >= 1).length + extra.filter(e => spDone(e, day)).length, all = g.length + extra.length;
     html += `<section class="catpanel" style="--c:${S.c}"><div class="cathead"><span class="cdot"><svg viewBox="0 0 16 16">${S.ic}</svg></span><b>${S.n}</b><span class="clv">Lv ${catLv(st[k])}</span><span class="ccount">${all ? `${n}/${all}` : ''}</span></div>
-      <div class="tiles">${g.map(h => tile(h, day)).join('')}${extra.map(e => specialTile(e, day)).join('')}<button class="tile addtile" data-logcat="${k}" aria-label="Log something in ${S.n}"><span class="plus">+</span><span>Log ${all ? 'more' : 'something'}</span></button></div>${fastChips(k, day)}</section>`;
+      <div class="tiles">${g.map(h => tile(h, day)).join('')}${extra.map(e => specialTile(e, day)).join('')}<button class="tile addtile" data-logcat="${k}" aria-label="Log something in ${S.n}"><span class="plus">+</span><span>Log ${all ? 'more' : 'something'}</span></button></div></section>`;
   }
   $('sections').innerHTML = html || '<p class="empty">No quests yet. Add your first one.</p>';
 
@@ -432,7 +434,7 @@ function waterCard(day) {
     <div class="wbar"><i style="width:${Math.min(100, 100 * v / n)}%"></i></div>
   </section>`;
 }
-$('sections').addEventListener('click', e => {
+$('waterBox').addEventListener('click', e => {
   const b = e.target.closest('[data-water]'); if (!b) return; const h = waterQuest(); if (!h) return;
   const to = +b.dataset.water; setVal(h.id, () => to);
 });
@@ -1013,20 +1015,28 @@ function addOwnFast() {
   const n = ($('winName').value || '').trim().replace(/\s+/g, ' ').slice(0, 30), k = winEditCat; if (!n || !k) return;
   if (fastAll(k).some(x => x.toLowerCase() === n.toLowerCase())) { toast('That one is already in the list.'); return; }
   hero = { ...hero, fastOwn: { ...(hero.fastOwn || {}), [k]: [...ownFast(k), n] }, fast: [...winList(), { n, cat: k }] }; save('hero', hero); SFX.tick();
-  renderToday(); setTimeout(() => $('winName') && $('winName').focus(), 30);
+  refreshFast(); setTimeout(() => $('winName') && $('winName').focus(), 30);
 }
 $('sections').addEventListener('keydown', e => { if (e.target.id === 'winName' && e.key === 'Enter') { e.preventDefault(); addOwnFast(); } });
-$('sections').addEventListener('click', e => {
-  const fo = e.target.closest('[data-fastopen]'); if (fo) { const k = fo.dataset.fastopen; fastOpenCats.has(k) ? fastOpenCats.delete(k) : fastOpenCats.add(k); renderToday(); return; }
-  const mo = e.target.closest('[data-winmore]'); if (mo) { const k = mo.dataset.winmore; winOpenCats.has(k) ? winOpenCats.delete(k) : winOpenCats.add(k); renderToday(); return; }
-  const ed = e.target.closest('[data-winedit]'); if (ed) { winEditCat = ed.dataset.winedit || null; renderToday(); return; }
+function fastClick(e) {
+  const fo = e.target.closest('[data-fastopen]'); if (fo) { const k = fo.dataset.fastopen; fastOpenCats.has(k) ? fastOpenCats.delete(k) : fastOpenCats.add(k); refreshFast(); return; }
+  const mo = e.target.closest('[data-winmore]'); if (mo) { const k = mo.dataset.winmore; winOpenCats.has(k) ? winOpenCats.delete(k) : winOpenCats.add(k); refreshFast(); return; }
+  const ed = e.target.closest('[data-winedit]'); if (ed) { winEditCat = ed.dataset.winedit || null; refreshFast(); return; }
   const od = e.target.closest('[data-winown]');
-  if (od) { const n = od.dataset.winown, k = winEditCat; hero = { ...hero, fastOwn: { ...(hero.fastOwn || {}), [k]: ownFast(k).filter(x => x !== n) }, fast: winList().filter(w => !(w.n === n && w.cat === k)) }; save('hero', hero); renderToday(); return; }
+  if (od) { const n = od.dataset.winown, k = winEditCat; hero = { ...hero, fastOwn: { ...(hero.fastOwn || {}), [k]: ownFast(k).filter(x => x !== n) }, fast: winList().filter(w => !(w.n === n && w.cat === k)) }; save('hero', hero); refreshFast(); return; }
   if (e.target.closest('#winAdd')) { addOwnFast(); return; }
   const pk = e.target.closest('[data-winpick]');
-  if (pk) { const n = pk.dataset.winpick, k = winEditCat, l = winList(); hero = { ...hero, fast: l.some(w => w.n === n && w.cat === k) ? l.filter(w => !(w.n === n && w.cat === k)) : [...l, { n, cat: k }] }; save('hero', hero); renderToday(); return; }
-  const b = e.target.closest('[data-win]'); if (b) { toggleWin(+b.dataset.win, b); return; }
-});
+  if (pk) { const n = pk.dataset.winpick, k = winEditCat, l = winList(); hero = { ...hero, fast: l.some(w => w.n === n && w.cat === k) ? l.filter(w => !(w.n === n && w.cat === k)) : [...l, { n, cat: k }] }; save('hero', hero); refreshFast(); return; }
+  const b = e.target.closest('[data-win]'); if (b) { if (e.currentTarget === $('fFast')) $('sheet').hidden = true; toggleWin(+b.dataset.win, b); return; }
+}
+function refreshFast() { renderToday(); if (!$('sheet').hidden && $('qform').classList.contains('logmode')) renderSheetFast(); }
+function renderSheetFast() {   // fast logs as a drop-down inside "Log more", only for that category
+  const k = radio('fStat'), on = !$('qform').classList.contains('logmode') || editLog ? false : true;
+  $('fFast').innerHTML = on && k ? fastChips(k, getDay(viewDate)) : ''; if (k) $('fFast').style.setProperty('--c', STATS[k].c);
+}
+$('fFast').addEventListener('click', fastClick);
+$('fFast').addEventListener('keydown', e => { if (e.target.id === 'winName' && e.key === 'Enter') { e.preventDefault(); addOwnFast(); } });
+
 
 /* feel-better tools: breathing, grounding, small things */
 let brT = null;
@@ -1160,7 +1170,7 @@ function renderYou() {
   $('yxp').style.width = (100 * lv.into / lv.need) + '%';
   $('ystreak').classList.toggle('off', !s.streak);
   $('ystreak').innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z"/></svg><b>${s.streak}-day streak</b>${s.best > s.streak ? `<span>Best ${s.best}</span>` : s.streak ? '<span>Best!</span>' : ''}`;
-  $('rings').innerHTML = CATS.map(k => { const v = st[k], p = (v % 60) / 60 * 100; return `<div class="ring" style="--c:${STATS[k].c}"><svg viewBox="0 0 60 60"><circle class="b" cx="30" cy="30" r="24" pathLength="100"/><circle class="f" cx="30" cy="30" r="24" pathLength="100" style="stroke-dasharray:${p} 100"/></svg><div><div class="n">${STATS[k].n}</div><div class="lv">Lv ${catLv(v)}</div><div class="s">${v} XP</div></div></div>`; }).join('');
+  $('rings').innerHTML = CATS.map(k => { const v = st[k], into = v % 60, p = into / 60 * 100, S = STATS[k]; return `<div class="stat3" style="--c:${S.c}"><div class="s3top"><span class="sic"><svg viewBox="0 0 16 16">${S.ic}</svg></span><em><small>Lv</small>${catLv(v)}</em></div><b class="s3n">${S.n}</b><div class="sbar"><i style="width:${Math.max(4, p)}%"></i></div><small class="s3x">${60 - into} XP to level ${catLv(v) + 1}</small></div>`; }).join('');
   const wk = []; for (let i = 6; i >= 0; i--) { const d = addDays(t, -i); wk.push([d, dayTotal(days[d])]); }
   const max = Math.max(50, ...wk.map(w => w[1]));
   $('weekTotal').textContent = wk.reduce((a, w) => a + w[1], 0) + ' XP';
@@ -1169,6 +1179,7 @@ function renderYou() {
   const got = unlocked(s);
   $('badgeCount').textContent = `${got.size} of ${BADGES.length}`;
   $('badges').innerHTML = BADGES.map(b => { const has = got.has(b.id), v = Math.min(b.val(s), b.need); return `<div class="badge ${has ? '' : 'locked'}" style="--c:${has ? b.c : '#9a92a8'}">${medal(b)}<b>${b.n}</b><span>${b.d}</span>${has ? '' : `<div class="bp"><i style="width:${100 * v / b.need}%"></i></div>`}</div>`; }).join('');
+  hToggleLabel();
   $('hlist').innerHTML = hab().map((h, i) => { const S = STATS[h.stat], what = h.type === 'count' ? `${h.target}× a day` : h.type === 'time' ? `${h.target} min${h.kinds && h.kinds.length ? ' · ' + h.kinds.slice(0, 3).map(esc).join('/') + (h.kinds.length > 3 ? '…' : '') : ''}` : 'Tick'; return `<li><button class="hrow" data-edit="${i}" style="--c:${S.c}"><div class="ic"><svg viewBox="0 0 16 16">${S.ic}</svg></div><div><div class="t">${esc(h.name)}</div><div class="m">${S.n} · ${what} · +${h.xp} XP${h.time ? ' · ' + esc(h.time) : ''}</div></div><span class="chev">›</span></button></li>`; }).join('');
   if (document.activeElement !== $('hname')) $('hname').value = hero.name || 'Hero';
   setRadio('theme', hero.theme || 'time'); setRadio('skin', hero.skin || 'sky'); renderPushRow();
@@ -1220,6 +1231,7 @@ function render() {
    TABS
    ===================================================== */
 const TABS = ['today', 'cal', 'goals', 'journal', 'you'];
+let swipeDir = '';
 // coming back to a page starts on its first tab (and the calendar on today)
 function resetView(t) {
   try {
@@ -1229,14 +1241,23 @@ function resetView(t) {
   } catch (e) {}
 }
 let depth = 0;   // how many in-app pages deep we are, so Back knows where to go
+/* daily task list on You: folded until you open it */
+function hToggleLabel() {
+  const L = hab(), n = L.length, on = !$('hBody').hidden;
+  const chips = L.slice(0, 6).map(h => `<i style="--c:${STATS[h.stat].c}"><svg viewBox="0 0 16 16">${STATS[h.stat].ic}</svg></i>`).join('') + (n > 6 ? `<i class="more">+${n - 6}</i>` : '');
+  $('hToggleTxt').innerHTML = `<span class="hchips">${chips}</span><span class="hlab"><b>${n} task${n === 1 ? '' : 's'}</b>${on ? 'Hide' : 'Show all'}</span>`;
+}
+function openTasks(on) { $('hBody').hidden = !on; $('hToggle').setAttribute('aria-expanded', String(on)); $('hToggle').classList.toggle('open', on); hToggleLabel(); }
+$('hToggle').onclick = () => openTasks($('hBody').hidden);
 // "Manage" on Today: jump to the daily task list on the You page
 document.addEventListener('click', e => {
   if (!e.target.closest('[data-manage]')) return;
-  showTab('you'); setTimeout(() => { const el = $('add'); window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); }, 450);
+  showTab('you'); openTasks(true); setTimeout(() => { const el = $('add'); window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); }, 450);
 });
 function showTab(t, push = true, keep = false) {
   if (!TABS.includes(t)) t = 'today';
   if (push && t !== tab) { history.pushState(null, '', '#' + t); depth++; }
+  if (t !== tab && TABS.includes(tab)) swipeDir = TABS.indexOf(t) > TABS.indexOf(tab) ? 'r' : 'l';   // new page slides in from the side it lives on
   if (t !== tab && !keep) resetView(t);
   if (t !== tab || !enterView.done) { enterView.done = true; setTimeout(() => enterView(t), 0); }
   tab = t;
@@ -1245,6 +1266,20 @@ function showTab(t, push = true, keep = false) {
   window.scrollTo(0, 0);
 }
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); });
+/* swipe left/right on a page to go to the next/previous tab */
+{ let sx = 0, sy = 0, st = 0, ok = false;
+  const blocked = el => el.closest('input, textarea, select, [contenteditable], .sheet-wrap, #amenu, .cropbox, #cropBox, canvas, svg.chart, .bchart, [data-noswipe]') ||
+    [...(function* () { for (let n = el; n && n !== document.body; n = n.parentElement) yield n; })()].some(n => n.scrollWidth > n.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(n).overflowX));
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; ok = e.touches.length === 1 && !blocked(e.target) && !document.body.classList.contains('locked'); sx = t.clientX; sy = t.clientY; st = Date.now(); }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!ok) return; ok = false;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Date.now() - st > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    const i = TABS.indexOf(tab), n = i + (dx < 0 ? 1 : -1);
+    if (n < 0 || n >= TABS.length) return;
+    swipeDir = dx < 0 ? 'r' : 'l'; showTab(TABS[n]); buzz(6);
+  }, { passive: true });
+}
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) showTab(b.dataset.go); });
 window.addEventListener('popstate', () => { depth = Math.max(0, depth - 1); closeAllSheets(); showTab(location.hash.slice(1), false); });
 document.addEventListener('click', e => { if (e.target.closest('[data-back]')) { if (depth > 0) history.back(); else showTab('today'); } });
@@ -1298,7 +1333,8 @@ function flyXP(el, n) {
 }
 function enterView(t) {
   if (reduced) return; const v = $('v-' + t); if (!v) return;
-  v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); clearTimeout(v._et); v._et = setTimeout(() => v.classList.remove('enter'), 1100);
+  v.classList.remove('enter', 'from-r', 'from-l'); void v.offsetWidth; v.classList.add('enter'); if (swipeDir) v.classList.add('from-' + swipeDir); swipeDir = '';
+  clearTimeout(v._et); v._et = setTimeout(() => v.classList.remove('enter', 'from-r', 'from-l'), 600);
 }
 function hop() { const h = $('heroWrap'); h.classList.remove('hop'); void h.offsetWidth; h.classList.add('hop'); }
 function confetti() {
@@ -1667,7 +1703,11 @@ $('sched').addEventListener('click', e => { if (e.target.closest('[data-sp]')) s
 
 /* ---------- mood + note (no XP) ---------- */
 /* ---------- journal page: write today, edit any day ---------- */
-$('jMood').addEventListener('click', e => { const b = e.target.closest('[data-mood]'); if (!b) return; const m = +b.dataset.mood; saveEntry(today(), { mood: getDay(today()).mood === m ? 0 : m }); SFX.soft(); });
+function moodFx(box, m) {   // the face you picked gives a small pop
+  const b = box.querySelector(`[data-mood="${m}"]`); if (!b || reduced) return;
+  b.classList.remove('moodpop'); void b.offsetWidth; b.classList.add('moodpop'); setTimeout(() => b.classList.remove('moodpop'), 400);
+}
+$('jMood').addEventListener('click', e => { const b = e.target.closest('[data-mood]'); if (!b) return; const m = +b.dataset.mood, on = getDay(today()).mood !== m; saveEntry(today(), { mood: on ? m : 0 }); SFX.soft(); buzz(10); if (on) moodFx($('jMood'), m); });
 let jNoteT = null;   // the note saves by itself while you type
 const saveJNote = () => { clearTimeout(jNoteT); jNoteT = null; const v = $('jNote').value.trim(); if (v === (getDay(today()).note || '')) return; saveEntry(today(), { note: v }); $('jwSaved').textContent = '✓ Saved'; };
 $('jNote').addEventListener('input', () => { $('jwSaved').textContent = ''; clearTimeout(jNoteT); jNoteT = setTimeout(saveJNote, 900); });
@@ -1679,7 +1719,7 @@ function openEntry(d) {
   $('jsMood').innerHTML = moodBtns(jMoodSel); $('jsNote').value = x.note || '';
   $('jsheet').hidden = false; setTimeout(() => $('jsNote').focus(), 50);
 }
-$('jsMood').addEventListener('click', e => { const b = e.target.closest('[data-mood]'); if (!b) return; const m = +b.dataset.mood; jMoodSel = jMoodSel === m ? 0 : m; $('jsMood').innerHTML = moodBtns(jMoodSel); });
+$('jsMood').addEventListener('click', e => { const b = e.target.closest('[data-mood]'); if (!b) return; const m = +b.dataset.mood; jMoodSel = jMoodSel === m ? 0 : m; $('jsMood').innerHTML = moodBtns(jMoodSel); if (jMoodSel) moodFx($('jsMood'), m); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-jd]'); if (b) openEntry(b.dataset.jd); });
 $('jsCancel').onclick = () => { $('jsheet').hidden = true; };
 $('jsheet').addEventListener('click', e => { if (e.target === $('jsheet')) $('jsheet').hidden = true; });
@@ -1689,7 +1729,7 @@ $('jsDel').onclick = () => { $('jsheet').hidden = true; saveEntry(jDay, { mood: 
 $('moodPick').addEventListener('click', e => {
   const b = e.target.closest('[data-mood]'); if (!b) return;
   startReal(); const t = today(), day = copyDay(t), m = +b.dataset.mood, before = unlocked(summary());
-  day.mood = day.mood === m ? 0 : m; days[t] = finalize(day); save('day-' + t, days[t]); render(); SFX.soft();
+  day.mood = day.mood === m ? 0 : m; days[t] = finalize(day); save('day-' + t, days[t]); render(); SFX.soft(); if (day.mood) moodFx($('moodPick'), m);
   const fresh = BADGES.filter(x => unlocked(summary()).has(x.id) && !before.has(x.id)); fresh.forEach(x => toast(`Badge unlocked: ${x.n}`, { icon: medal(x) }));
 });
 $('note').addEventListener('change', e => { startReal(); const t = today(), day = copyDay(t); day.note = e.target.value.trim(); days[t] = finalize(day); save('day-' + t, days[t]); renderJournal(); toast('Note saved.'); });
@@ -1999,6 +2039,7 @@ const syncFDist = () => {
   $('fDistRow').hidden = !(once && k === 'str');
   $('qform').classList.toggle('logmode', !!once); $('qform').style.setProperty('--lc', STATS[k].c);
   if (once && !editLog) $('sheetTitle').textContent = `Log in ${STATS[k].n}`;
+  try { renderSheetFast(); } catch (e) {}
   const sb = $('qform').querySelector('button[type=submit]'); sb.textContent = once ? `Save · +${logMin} XP` : 'Save';
 };   // distance for one-off training logs
 document.querySelectorAll('input[name=fStat]').forEach(r => r.addEventListener('change', syncFDist));

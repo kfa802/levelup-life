@@ -1724,3 +1724,91 @@ body.authwait::after { content: ""; position: fixed; left: 50%; top: 50%; width:
 @media (max-width: 380px) { .herocard .frow { grid-template-columns: 114px minmax(0, 1fr) 48px; font-size: 13px; } }
 @media (max-width: 380px) { .herocard .frow .fn { font-size: 13px; } .herocard .frow { grid-template-columns: 118px minmax(0, 1fr) 46px; gap: 6px; } }
 .seg.mini.two { grid-template-columns: repeat(2, auto); }
+
+/* calmer page changes: no hopping tab icons, the whole page fades/slides in once */
+.tabs button[aria-current=page] svg { animation: none !important; }
+.view.enter > * { animation: none !important; }
+.view.enter { animation: pagein .28s ease-out both; }
+.view.enter.from-r { animation-name: pagein-r; } .view.enter.from-l { animation-name: pagein-l; }
+@keyframes pagein { from { opacity: 0; } }
+@keyframes pagein-r { from { opacity: 0; transform: translateX(28px); } }
+@keyframes pagein-l { from { opacity: 0; transform: translateX(-28px); } }
+@media (prefers-reduced-motion: reduce) { .view.enter { animation: none !important; } }
+#waterBox .watercard { margin-top: 30px; }
+#waterBox:empty { display: none; }
+
+/* Log more: the category is already chosen, fast logs sit at the top as a drop-down */
+#qform.logmode #fStatLbl, #qform.logmode #fStat { display: none; }
+#fFast:empty { display: none; }
+#qform #fFast { margin: 4px 0 6px; }
+#qform #fFast .fastrow { margin-top: 0; }
+/* mood face you tap: bounce + glow */
+.moods button.moodpop svg { animation: moodpop .3s ease-out; }
+@keyframes moodpop { 0% { transform: scale(.94); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .moods button.moodpop svg { animation: none; } }
+
+/* You: bigger week chart, smaller number boxes */
+.weekcard .week { height: 220px; gap: 10px; }
+.weekcard .wcol .bar { max-width: 40px; border-radius: 12px 12px 6px 6px; }
+.weekcard .wcol .v { font-size: 13px; }
+.nums { gap: 8px; }
+.nums .num { padding: 10px 12px; border-radius: 14px; box-shadow: none; }
+.nums .num b, .nums .num .v { font-size: 20px; }
+.nums .num span { font-size: 12px; margin-top: 0; font-weight: 700; }
+
+/* daily tasks drop-down on You */
+.htoggle { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 0; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); box-shadow: var(--sh); font: inherit; font-weight: 800; font-size: 15px; color: var(--ink); cursor: pointer; }
+.htoggle em { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--card2); }
+.htoggle em svg { width: 15px; height: 15px; fill: none; stroke: var(--mute); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.htoggle.open em svg { transform: rotate(90deg); }
+#hBody[hidden] { display: none; }
+#hBody { margin-top: 10px; animation: jex .22s ease-out; }
+
+/* Your stats: compact rows with icon, level and a thin bar */
+.rings, .profcard .rings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.stat2 { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.stat2 .sic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, var(--c) 16%, var(--card)); }
+.stat2 .sic svg { width: 16px; height: 16px; fill: var(--c); }
+.stat2 .stx { flex: 1; min-width: 0; }
+.stat2 .stop { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.stat2 .stop b { font-size: 13px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat2 .stop em { flex: none; font-style: normal; font-size: 13px; font-weight: 900; color: light-dark(color-mix(in srgb, var(--c) 80%, #000), var(--c)); }
+.stat2 .sbar { height: 5px; margin: 6px 0 4px; border-radius: 99px; background: light-dark(#edf2f7, rgb(255 255 255 / .1)); overflow: hidden; }
+.stat2 .sbar i { display: block; height: 100%; border-radius: inherit; background: var(--c); }
+.stat2 small { display: block; font-size: 11px; color: var(--mute); white-space: nowrap; }
+@media (max-width: 360px) { .rings, .profcard .rings { grid-template-columns: 1fr; } }
+.stat2 .stn { display: block; font-size: 13px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat2 .strow { display: flex; align-items: center; gap: 6px; margin: 5px 0 3px; }
+.stat2 .strow .sbar { flex: 1; margin: 0; }
+.stat2 .strow em { flex: none; font-style: normal; font-size: 12px; font-weight: 900; color: light-dark(color-mix(in srgb, var(--c) 80%, #000), var(--c)); }
+.stat2 { gap: 9px; padding: 10px; }
+
+/* daily tasks: + New in the header, preview row that opens the list */
+.hdadd { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px 7px 8px; border: 0; border-radius: 99px; background: var(--acc); color: #fff; font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; }
+.hdadd span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgb(255 255 255 / .25); font-size: 16px; line-height: 1; }
+.htoggle { margin-top: 4px; padding: 12px 14px; box-shadow: none; }
+.htoggle:focus:not(:focus-visible) { outline: none; }
+#hToggleTxt { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.hchips { display: flex; }
+.hchips i { display: grid; place-items: center; width: 30px; height: 30px; margin-right: -6px; border-radius: 50%; border: 2px solid var(--card); background: color-mix(in srgb, var(--c) 20%, var(--card)); font-style: normal; }
+.hchips i svg { width: 13px; height: 13px; fill: var(--c); }
+.hchips i.more { background: var(--card2); color: var(--mute); font-size: 11px; font-weight: 800; }
+.hlab { display: grid; margin-left: 8px; text-align: left; font-size: 12px; font-weight: 700; color: var(--mute); line-height: 1.25; }
+.hlab b { font-size: 15px; font-weight: 800; color: var(--ink); }
+.htoggle.open em svg { transform: rotate(-90deg); }
+.htoggle em svg { transform: rotate(90deg); }
+
+/* Your stats v3: coloured tiles, big level */
+.stat3 { min-width: 0; padding: 12px 12px 10px; border-radius: 16px; background: linear-gradient(150deg, color-mix(in srgb, var(--c) 22%, var(--card)), color-mix(in srgb, var(--c) 8%, var(--card))); border: 1px solid color-mix(in srgb, var(--c) 28%, transparent); }
+.stat3 .s3top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.stat3 .sic { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--c); box-shadow: 0 3px 8px color-mix(in srgb, var(--c) 40%, transparent); }
+.stat3 .sic svg { width: 15px; height: 15px; fill: #fff; }
+.stat3 .s3top b { flex: 1; min-width: 0; font-size: 13px; font-weight: 800; color: var(--ink); line-height: 1.15; overflow-wrap: anywhere; }
+.stat3 .s3top em { flex: none; font-style: normal; font-size: 26px; font-weight: 900; line-height: 1; color: light-dark(color-mix(in srgb, var(--c) 78%, #000), var(--c)); }
+.stat3 .s3top em small { font-size: 11px; font-weight: 800; margin-right: 2px; opacity: .75; }
+.stat3 .sbar { height: 7px; margin: 10px 0 5px; border-radius: 99px; background: light-dark(rgb(255 255 255 / .75), rgb(255 255 255 / .1)); overflow: hidden; }
+.stat3 .sbar i { display: block; height: 100%; border-radius: inherit; background: var(--c); }
+.stat3 .s3x { display: block; font-size: 11px; font-weight: 700; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat3 .s3top { justify-content: space-between; }
+.stat3 .s3n { display: block; margin-top: 8px; font-size: 14px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat3 .sbar { margin-top: 6px; }
